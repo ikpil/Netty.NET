@@ -17,6 +17,7 @@
 using System;
 using System.Buffers;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using SSLEngineTestParam = Netty.NET.Handler.Tests.Ssl.SSLEngineTest.SSLEngineTestParam;
@@ -1289,6 +1290,39 @@ public abstract class OpenSslEngineTest : IClassFixture<OpenSslEngineTest.Creden
             engine?.Release();
             context.Release();
         }
+    }
+
+    [Fact(Timeout = 30000)]
+    public async Task LeakedEngineIsReclaimedWhileContextAlive()
+    {
+        Assert.SkipUnless(OpenSsl.IsAvailable(), "OpenSSL unavailable.");
+        // Only OPENSSL has an engine finalizer. Keep its parent alive throughout collection.
+        var ctx = (ReferenceCountedOpenSslContext)SslContextBuilder.ForClient()
+            .TrustManager(InsecureTrustManagerFactory.INSTANCE).SslProvider(SslProvider.OPENSSL).Build();
+        try
+        {
+            LeakEngine(ctx);
+            while (ctx.RefCnt() != 1)
+            {
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                await Task.Delay(50, TestContext.Current.CancellationToken);
+            }
+
+            Assert.Equal(1, ctx.RefCnt());
+        }
+        finally
+        {
+            ctx.Release();
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void LeakEngine(ReferenceCountedOpenSslContext ctx)
+    {
+        var engine = ctx.NewEngine(UnpooledByteBufAllocator.Default);
+        Assert.Equal(2, ctx.RefCnt());
+        GC.KeepAlive(engine);
     }
 
     [Theory]
