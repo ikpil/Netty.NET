@@ -1972,6 +1972,30 @@ public abstract class OpenSslEngineTest : IClassFixture<OpenSslEngineTest.Creden
         });
     }
 
+    [Theory(Timeout = 30000)]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TestSessionCacheTimeout(bool referenceCounted)
+    {
+        Assert.SkipUnless(OpenSsl.IsSessionCacheSupported(), "Requires session cache support.");
+        var token = TestContext.Current.CancellationToken;
+        // Overlap the 1500 ms waits. Each combination owns both contexts and their caches.
+        var tasks = new List<Task>();
+        foreach (var row in NewTestParams())
+        {
+            var param = row.Data;
+            tasks.Add(WithSessionContexts(param, referenceCounted, async (client, server) =>
+            {
+                await DoHandshakeVerifyReusedAndClose(param, client, server, token, "a.netty.io", 9999, false);
+                await Task.Delay(1500, token);
+                AssertSessionCache(server.SessionContext(), 0);
+                AssertSessionCache(client.SessionContext(), 0);
+            }, timeout: 1));
+        }
+
+        await Task.WhenAll(tasks);
+    }
+
     private static async Task WithSessionContexts(SSLEngineTestParam param, bool referenceCounted,
         Func<ReferenceCountedOpenSslContext, ReferenceCountedOpenSslContext, Task> test,
         int timeout = 0, int clientCacheSize = 0)
@@ -2022,6 +2046,19 @@ public abstract class OpenSslEngineTest : IClassFixture<OpenSslEngineTest.Creden
                 Assert.Null(context.GetSession(id.CloneBytes()));
             }
         }
+    }
+
+    private static void AssertSessionCache(OpenSslSessionContext context, int expected)
+    {
+        var ids = context.GetIds();
+        foreach (var id in ids)
+        {
+            byte[] bytes = id.CloneBytes();
+            Assert.NotEmpty(bytes);
+            Assert.Equal(bytes, context.GetSession(bytes).Id.CloneBytes());
+        }
+
+        Assert.Equal(expected, ids.Count);
     }
 
     private static async Task DoHandshakeVerifyReusedAndClose(SSLEngineTestParam param,
