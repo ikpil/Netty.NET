@@ -546,6 +546,51 @@ internal sealed class SSLContext : SafeHandle
         return SSL_TLSEXT_ERR_NOACK;
     }
 
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate int ServerNameCallback(IntPtr ssl, IntPtr alert, IntPtr argument);
+
+    private static readonly ServerNameCallback ServerName = MatchServerName;
+
+    internal static void SetSniHostnameMatcher(SSLContext ctx)
+    {
+        const int SSL_CTRL_SET_TLSEXT_SERVERNAME_CB = 53;
+        const int SSL_CTRL_SET_TLSEXT_SERVERNAME_ARG = 54;
+        var callback = Marshal.GetFunctionPointerForDelegate(ServerName);
+        var argument = GCHandle.ToIntPtr(ctx.stateHandle);
+        bool installed = LibCrypto.BoringSsl
+            ? SSL_CTX_set_tlsext_servername_arg(ctx, argument) == 1
+              && SSL_CTX_set_tlsext_servername_callback(ctx, callback) == 1
+            : SSL_CTX_ctrl(ctx, SSL_CTRL_SET_TLSEXT_SERVERNAME_ARG, default, argument).Value == 1
+              && SSL_CTX_callback_ctrl(ctx, SSL_CTRL_SET_TLSEXT_SERVERNAME_CB, callback).Value == 1;
+        if (!installed)
+        {
+            throw new InvalidOperationException("Failed to install the SNI hostname matcher.");
+        }
+    }
+
+    private static int MatchServerName(IntPtr ssl, IntPtr alert, IntPtr argument)
+    {
+        const int SSL_TLSEXT_ERR_OK = 0;
+        const int SSL_TLSEXT_ERR_ALERT_FATAL = 2;
+        try
+        {
+            var state = (ContextState)GCHandle.FromIntPtr(argument).Target;
+            var connection = state.Engines.Get(ssl);
+            if (connection == null)
+            {
+                return SSL_TLSEXT_ERR_ALERT_FATAL;
+            }
+
+            string hostname = SSL.GetSniHostname(connection);
+            return hostname == null || connection.ExtendedSession?.Engine.CheckSniHostnameMatch(hostname) != false
+                ? SSL_TLSEXT_ERR_OK : SSL_TLSEXT_ERR_ALERT_FATAL;
+        }
+        catch (Exception)
+        {
+            return SSL_TLSEXT_ERR_ALERT_FATAL;
+        }
+    }
+
     private const int SSL_CTRL_SET_TLSEXT_STATUS_REQ_CB = 63;
     private const int SSL_CTRL_SET_TLSEXT_STATUS_REQ_CB_ARG = 64;
 

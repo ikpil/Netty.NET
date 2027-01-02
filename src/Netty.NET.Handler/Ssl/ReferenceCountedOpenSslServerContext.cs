@@ -164,6 +164,7 @@ internal class ReferenceCountedOpenSslServerContext : ReferenceCountedOpenSslCon
                 throw new AuthenticationException("unable to setup trustmanager", cause);
             }
 
+            SSLContext.SetSniHostnameMatcher(Ctx);
             var context = new OpenSslServerSessionContext(this, provider);
             // Do not enable resumption unless the session is scoped to this configuration.
             if (!context.SetSessionIdContext(sessionIdContext.Build()))

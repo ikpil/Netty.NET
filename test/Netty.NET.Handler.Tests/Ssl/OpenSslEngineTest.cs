@@ -1175,6 +1175,98 @@ public abstract class OpenSslEngineTest : IClassFixture<OpenSslEngineTest.Creden
         }
     }
 
+    [Theory]
+    [MemberData(nameof(NewProviderTestParams))]
+    public void TestSNIMatchersDoesNotThrow(SSLEngineTestParam param, bool referenceCounted)
+    {
+        WithSniMatcher(param, referenceCounted, [], null);
+    }
+
+    [Theory]
+    [MemberData(nameof(NewProviderTestParams))]
+    public void TestSNIMatchersWithSNINameWithUnderscore(SSLEngineTestParam param, bool referenceCounted)
+    {
+        WithSniMatcher(param, referenceCounted, "rb8hx3pww30y3tvw0mwy.v1_1"u8.ToArray(),
+            engine => Assert.False(engine.CheckSniHostnameMatch("other")));
+    }
+
+    [Theory]
+    [MemberData(nameof(NewProviderTestParams))]
+    public void TestSNIMatchersWithInvalidRequestedSNIName(SSLEngineTestParam param, bool referenceCounted)
+    {
+        WithSniMatcher(param, referenceCounted, "example.com"u8.ToArray(), engine =>
+        {
+            Assert.False(engine.CheckSniHostnameMatch("example.com."));
+            Assert.False(engine.CheckSniHostnameMatch("example..com"));
+            Assert.True(engine.CheckSniHostnameMatch("example.com"));
+        });
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void SniMatcherControlsServerHandshake(bool accept)
+    {
+        Assert.SkipUnless(OpenSsl.IsAvailable(), "OpenSSL unavailable.");
+        var bundle = new CertificateBuilder().Subject("CN=example.com").SetIsCertificateAuthority(true).BuildSelfSigned();
+        using var cert = bundle.GetCertificate();
+        using var key = (AsymmetricAlgorithm)bundle.GetKeyPair();
+        var serverContext = new ReferenceCountedOpenSslServerContext(keyCertChain: [cert], key: key);
+        var clientContext = new ReferenceCountedOpenSslClientContext([cert]);
+        var server = serverContext.NewEngine(UnpooledByteBufAllocator.Default);
+        var client = clientContext.NewEngine(UnpooledByteBufAllocator.Default, "example.com", 443);
+        try
+        {
+            string requested = null;
+            server.SetSniMatchers(name =>
+            {
+                requested = name.AsciiName;
+                return accept;
+            });
+
+            if (accept)
+            {
+                Handshake(client, server);
+            }
+            else
+            {
+                Assert.ThrowsAny<AuthenticationException>(() => Handshake(client, server));
+            }
+
+            Assert.Equal("example.com", requested);
+        }
+        finally
+        {
+            client.Release();
+            server.Release();
+            clientContext.Release();
+            serverContext.Release();
+        }
+    }
+
+    private static void WithSniMatcher(SSLEngineTestParam param, bool referenceCounted, byte[] name,
+        Action<ReferenceCountedOpenSslEngine> check)
+    {
+        Assert.SkipUnless(OpenSsl.IsAvailable(), "OpenSSL unavailable.");
+        var cert = SSLEngineTest.GetCachedCertificate();
+        var context = OpenSslEngineTestParam.WrapContext(param,
+            SslContextBuilder.ForServer((AsymmetricAlgorithm)cert.GetKeyPair(), cert.GetCertificate())
+                .SslProvider(referenceCounted ? SslProvider.OPENSSL_REFCNT : SslProvider.OPENSSL)
+                .Protocols(param.Protocols()).Ciphers(param.Ciphers()).Build());
+        ReferenceCountedOpenSslEngine engine = null;
+        try
+        {
+            engine = context.NewEngine(UnpooledByteBufAllocator.Default);
+            engine.SetSniMatchers(value => value.GetEncoded().AsSpan().SequenceEqual(name));
+            check?.Invoke(engine);
+        }
+        finally
+        {
+            engine?.Release();
+            context.Release();
+        }
+    }
+
     [Theory(Timeout = 120000)]
     [MemberData(nameof(NewProviderTestParams))]
     public Task TestWrapWithDifferentSizesTLSv1(SSLEngineTestParam param, bool referenceCounted)

@@ -149,6 +149,34 @@ internal class ReferenceCountedOpenSslEngine : AbstractReferenceCounted, IApplic
         }
     }
 
+    private volatile Predicate<SniServerName>[] _matchers;
+
+    internal void SetSniMatchers(params Predicate<SniServerName>[] matchers)
+    {
+        _matchers = matchers == null ? null : (Predicate<SniServerName>[])matchers.Clone();
+    }
+
+    internal bool CheckSniHostnameMatch(string hostname)
+    {
+        var matchers = _matchers;
+        if (matchers == null || matchers.Length == 0)
+        {
+            return true;
+        }
+
+        // SniServerName preserves the original encoding even for invalid DNS names.
+        var name = new SniServerName(hostname);
+        foreach (var matcher in matchers)
+        {
+            if (matcher(name))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     internal static bool IsValidHostNameForSNI(string hostname)
     {
         try

@@ -143,6 +143,9 @@ internal static class LibSsl
     internal delegate CLong GetTimeout(SSLContext ctx);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate int SetServerName(SSLContext ctx, IntPtr value);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     internal delegate int AddClientCa(SSLContext ctx, IntPtr certificate);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
@@ -328,6 +331,10 @@ internal static class LibSsl
         internal static readonly Options SSL_CTX_set_options = Bind<Options>(nameof(SSL_CTX_set_options));
         internal static readonly Options SSL_CTX_clear_options = Bind<Options>(nameof(SSL_CTX_clear_options));
         internal static readonly GetOptions SSL_CTX_get_options = Bind<GetOptions>(nameof(SSL_CTX_get_options));
+        internal static readonly SetServerName SSL_CTX_set_tlsext_servername_callback =
+            BindOptional<SetServerName>(nameof(SSL_CTX_set_tlsext_servername_callback));
+        internal static readonly SetServerName SSL_CTX_set_tlsext_servername_arg =
+            BindOptional<SetServerName>(nameof(SSL_CTX_set_tlsext_servername_arg));
         internal static readonly CallbackControl SSL_CTX_callback_ctrl = Bind<CallbackControl>(nameof(SSL_CTX_callback_ctrl));
         internal static readonly GetResponse GetOcspResponse = Bind<GetResponse>("SSL_ctrl");
         internal static readonly Control SSL_CTX_ctrl = Bind<Control>(nameof(SSL_CTX_ctrl));
