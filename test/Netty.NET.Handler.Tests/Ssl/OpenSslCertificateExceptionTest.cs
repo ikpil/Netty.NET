@@ -14,12 +14,37 @@
  * under the License.
  */
 
+using System;
+using System.Reflection;
+using Netty.NET.Handler.Ssl.Tcnative;
 using Netty.NET.Handler.Ssl;
 
 namespace Netty.NET.Handler.Tests.Ssl;
 
 public class OpenSslCertificateExceptionTest
 {
+    [Fact]
+    public void TestValidErrorCode()
+    {
+        Assert.SkipUnless(OpenSsl.IsAvailable(), "OpenSSL unavailable.");
+        foreach (var field in typeof(CertificateVerifier).GetFields(BindingFlags.Public | BindingFlags.Static))
+        {
+            if (field.FieldType == typeof(int))
+            {
+                int errorCode = (int)field.GetValue(null);
+                var exception = new OpenSslCertificateException(errorCode);
+                Assert.Equal(errorCode, exception.ErrorCode());
+            }
+        }
+    }
+
+    [Fact]
+    public void TestNonValidErrorCode()
+    {
+        Assert.SkipUnless(OpenSsl.IsAvailable(), "OpenSSL unavailable.");
+        Assert.Throws<ArgumentException>(() => new OpenSslCertificateException(int.MinValue));
+    }
+
     [Fact]
     public void TestCanBeInstancedWhenOpenSslIsNotAvailable()
     {

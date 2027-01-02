@@ -53,15 +53,12 @@ before marking a row complete. Each row counts once before parameter expansion.
 | JDK client, OpenSSL server | 0 | 16 | 0 | 5 | 21 |
 | OpenSSL client, JDK server | 2 | 9 | 0 | 5 | 16 |
 | Conscrypt interop, both directions | 0 | 0 | 0 | 29 | 29 |
-| OpenSslCertificateExceptionTest | 0 | 2 | 0 | 0 | 2 |
+| OpenSslCertificateExceptionTest | 2 | 0 | 0 | 0 | 2 |
 | OpenSslRenegotiateTest | 0 | 1 | 0 | 0 | 1 |
-| Total | 13 | 51 | 0 | 40 | 104 |
+| Total | 15 | 49 | 0 | 40 | 104 |
 
-Filter by `disposition` to plan work. The **40** rows marked 테스트 대조
-need equivalent tests, including cases with partial coverage. The **13**
-verified declarations cover the original 11 implementation gaps below and
-two negative controls. The OpenSSL client rejects the mismatched IP with
-either an OpenSSL or an SslStream server when no matching SNI is supplied.
+Filter by disposition to plan work. 38 active tests remain.
+The original 11 implementation gaps are listed below.
 
 | Implementation area | Rows | Source evidence |
 | --- | ---: | --- |
