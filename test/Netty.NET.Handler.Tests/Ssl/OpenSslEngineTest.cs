@@ -2220,6 +2220,15 @@ public abstract class OpenSslEngineTest : IClassFixture<OpenSslEngineTest.Creden
         }
     }
 
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewProviderTestParams))]
+    public Task TestRSASSAPSS(SSLEngineTestParam param, bool referenceCounted)
+    {
+        var provider = referenceCounted ? SslProvider.OPENSSL_REFCNT : SslProvider.OPENSSL;
+        return OpenSslJdkSslEngineInteroptTest.RunTest(provider, provider,
+            fixture => fixture.TestRSASSAPSS(param), TestContext.Current.CancellationToken);
+    }
+
     public static TheoryData<SSLEngineTestParam> NewTestParams()
     {
         var combinations = new List<OpenSslEngineTestParam>();

@@ -611,9 +611,13 @@ public abstract class SSLEngineTest : IAsyncLifetime
         return TestMutualAuthClientCertFail(param, ClientAuth.REQUIRE, "mutual_auth_client.p12", true);
     }
 
-    private static SslStreamCertificateContext NewKeyManagerFactory(byte[] keyStore, char[] password)
+    private static SslStreamCertificateContext NewKeyManagerFactory(byte[] keyStore, char[] password, SslProvider provider)
     {
-        return SslContext.BuildKeyManagerFactory(keyStore, null, password, null);
+        // Native TLS imports the test key into its own context. Schannel uses the persisted key handle.
+        var flags = provider != SslProvider.JDK && OperatingSystem.IsWindows()
+            ? X509KeyStorageFlags.EphemeralKeySet | X509KeyStorageFlags.Exportable
+            : X509KeyStorageFlags.DefaultKeySet;
+        return SslContext.BuildKeyManagerFactory(keyStore, null, password, null, flags);
     }
 
     private byte[] LoadKeyStore(string name)
@@ -632,8 +636,8 @@ public abstract class SSLEngineTest : IAsyncLifetime
         char[] password = "example".ToCharArray();
         byte[] serverKeyStore = LoadKeyStore("mutual_auth_server.p12");
         byte[] clientKeyStore = LoadKeyStore("mutual_auth_invalid_client.p12");
-        SslStreamCertificateContext serverKeyManagerFactory = NewKeyManagerFactory(serverKeyStore, password);
-        SslStreamCertificateContext clientKeyManagerFactory = NewKeyManagerFactory(clientKeyStore, password);
+        SslStreamCertificateContext serverKeyManagerFactory = NewKeyManagerFactory(serverKeyStore, password, SslServerProvider());
+        SslStreamCertificateContext clientKeyManagerFactory = NewKeyManagerFactory(clientKeyStore, password, SslClientProvider());
         FileInfo commonCertChain = ResourcesUtil.GetFile(GetType(), "mutual_auth_ca.pem");
 
         await MySetupMutualAuth(param, serverKeyManagerFactory, commonCertChain, clientKeyManagerFactory, commonCertChain,
@@ -655,8 +659,8 @@ public abstract class SSLEngineTest : IAsyncLifetime
         char[] password = "example".ToCharArray();
         byte[] serverKeyStore = LoadKeyStore("mutual_auth_server.p12");
         byte[] clientKeyStore = LoadKeyStore(clientCert);
-        SslStreamCertificateContext serverKeyManagerFactory = NewKeyManagerFactory(serverKeyStore, password);
-        SslStreamCertificateContext clientKeyManagerFactory = NewKeyManagerFactory(clientKeyStore, password);
+        SslStreamCertificateContext serverKeyManagerFactory = NewKeyManagerFactory(serverKeyStore, password, SslServerProvider());
+        SslStreamCertificateContext clientKeyManagerFactory = NewKeyManagerFactory(clientKeyStore, password, SslClientProvider());
         FileInfo commonCertChain = ResourcesUtil.GetFile(GetType(), "mutual_auth_ca.pem");
 
         await MySetupMutualAuth(param, serverKeyManagerFactory, commonCertChain, clientKeyManagerFactory, commonCertChain,
@@ -2103,8 +2107,8 @@ public abstract class SSLEngineTest : IAsyncLifetime
 
         byte[] clientKeyStore = LoadKeyStore("rsaValidation-user-certs.p12");
 
-        SslStreamCertificateContext serverKeyManagerFactory = NewKeyManagerFactory(serverKeyStore, password);
-        SslStreamCertificateContext clientKeyManagerFactory = NewKeyManagerFactory(clientKeyStore, password);
+        SslStreamCertificateContext serverKeyManagerFactory = NewKeyManagerFactory(serverKeyStore, password, SslServerProvider());
+        SslStreamCertificateContext clientKeyManagerFactory = NewKeyManagerFactory(clientKeyStore, password, SslClientProvider());
 
         FileInfo commonChain = ResourcesUtil.GetFile(GetType(), "rsapss-ca-cert.cert");
         ClientAuth auth = ClientAuth.REQUIRE;

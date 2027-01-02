@@ -105,7 +105,8 @@ internal sealed class OpenSslX509TrustManager : IX509ExtendedTrustManager
             return;
         }
 
-        if (errors == SslPolicyErrors.RemoteCertificateChainErrors && SslContext.TryAlternateTrustAnchor(chain, leaf))
+        if (errors == SslPolicyErrors.RemoteCertificateChainErrors &&
+            (SslContext.TryAlternateTrustAnchor(chain, leaf) || SslContext.OnlyTrustAnchorsExpired(chain, _policy)))
         {
             return;
         }

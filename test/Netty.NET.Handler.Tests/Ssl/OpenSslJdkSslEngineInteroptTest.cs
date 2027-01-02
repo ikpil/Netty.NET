@@ -14,6 +14,7 @@
  * under the License.
  */
 
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Netty.NET.Handler.Ssl;
@@ -52,17 +53,59 @@ public class OpenSslJdkSslEngineInteroptTest
         return VerifyHostname(param, SslProvider.OPENSSL, SslProvider.JDK, false, TestContext.Current.CancellationToken);
     }
 
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
+    public Task TestMutualAuthInvalidIntermediateCASucceedWithOptionalClientAuth(SSLEngineTestParam param)
+    {
+        return RunTest(SslProvider.OPENSSL, SslProvider.JDK,
+            fixture => fixture.TestMutualAuthInvalidIntermediateCASucceedWithOptionalClientAuth(param), TestContext.Current.CancellationToken);
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
+    public Task TestMutualAuthInvalidIntermediateCAFailWithOptionalClientAuth(SSLEngineTestParam param)
+    {
+        return RunTest(SslProvider.OPENSSL, SslProvider.JDK,
+            fixture => fixture.TestMutualAuthInvalidIntermediateCAFailWithOptionalClientAuth(param), TestContext.Current.CancellationToken);
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
+    public Task TestMutualAuthInvalidIntermediateCAFailWithRequiredClientAuth(SSLEngineTestParam param)
+    {
+        return RunTest(SslProvider.OPENSSL, SslProvider.JDK,
+            fixture => fixture.TestMutualAuthInvalidIntermediateCAFailWithRequiredClientAuth(param), TestContext.Current.CancellationToken);
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
+    public Task TestRSASSAPSS(SSLEngineTestParam param)
+    {
+        return RunTest(SslProvider.OPENSSL, SslProvider.JDK,
+            fixture => fixture.TestRSASSAPSS(param), TestContext.Current.CancellationToken);
+    }
+
     internal static async Task VerifyHostname(SSLEngineTestParam param, SslProvider client, SslProvider server, bool useSni,
         CancellationToken cancellationToken)
     {
         Assert.SkipUnless(OpenSsl.IsAvailable(), "OpenSSL unavailable.");
-        await using var fixture = new HostnameTest(client, server);
+        await using var fixture = new ProviderTest(client, server);
         await fixture.InitializeAsync();
         await fixture.VerifyHostnameWithTrustManager(param, useSni, cancellationToken);
     }
 
+    internal static async Task RunTest(SslProvider client, SslProvider server, Func<SSLEngineTest, Task> test,
+        CancellationToken token)
+    {
+        Assert.SkipUnless(OpenSsl.SupportsKeyManagerFactory(), "OpenSSL key manager factory unavailable.");
+        await using var fixture = new ProviderTest(client, server);
+        await fixture.InitializeAsync();
+        token.ThrowIfCancellationRequested();
+        await test(fixture);
+    }
+
     // Reuse the provider-independent assertions without discovering every inherited JSSE test.
-    private sealed class HostnameTest(SslProvider client, SslProvider server) : SSLEngineTest
+    private sealed class ProviderTest(SslProvider client, SslProvider server) : SSLEngineTest
     {
         protected override SslProvider SslClientProvider()
         {
@@ -72,6 +115,18 @@ public class OpenSslJdkSslEngineInteroptTest
         protected override SslProvider SslServerProvider()
         {
             return server;
+        }
+
+        protected override bool MySetupMutualAuthServerIsValidServerException(Exception cause)
+        {
+            return base.MySetupMutualAuthServerIsValidServerException(cause)
+                || (server == SslProvider.JDK && CausedBySSLException(cause));
+        }
+
+        protected override bool MySetupMutualAuthServerIsValidClientException(Exception cause)
+        {
+            return base.MySetupMutualAuthServerIsValidClientException(cause)
+                || (client == SslProvider.JDK && CausedBySSLException(cause));
         }
 
         protected override SslContext WrapContext(SSLEngineTestParam param, SslContext context)

@@ -841,6 +841,65 @@ public abstract class SslContext
         return trustManagerFactory;
     }
 
+    // A PKIX trust manager over the configured certificates does not check the validity period of a trust anchor. RFC
+    // 5280 6.1: "When the trust anchor is provided in the form of a self-signed certificate, this self-signed
+    // certificate is not included as part of the prospective certification path", and 6.1.3 (a)(2) "The certificate
+    // validity period includes the current time" applies to "certificate i (for all i in [1..n])" of that path. any
+    // other error, or an expired element that is not an anchor, still fails.
+    internal static bool OnlyTrustAnchorsExpired(X509Chain chain, X509ChainPolicy trustManagerFactory)
+    {
+        if (chain == null || trustManagerFactory == null || trustManagerFactory.TrustMode != X509ChainTrustMode.CustomRootTrust)
+        {
+            return false;
+        }
+
+        foreach (X509ChainStatus status in chain.ChainStatus)
+        {
+            if (status.Status != X509ChainStatusFlags.NotTimeValid)
+            {
+                return false;
+            }
+        }
+
+        bool anchorExpired = false;
+
+        foreach (X509ChainElement element in chain.ChainElements)
+        {
+            X509ChainStatusFlags flags = X509ChainStatusFlags.NoError;
+
+            foreach (X509ChainStatus status in element.ChainElementStatus)
+            {
+                flags |= status.Status;
+            }
+
+            if (flags == X509ChainStatusFlags.NoError)
+            {
+                continue;
+            }
+            if (flags != X509ChainStatusFlags.NotTimeValid || !IsTrustAnchor(element.Certificate, trustManagerFactory))
+            {
+                return false;
+            }
+
+            anchorExpired = true;
+        }
+
+        return anchorExpired;
+    }
+
+    private static bool IsTrustAnchor(X509Certificate2 certificate, X509ChainPolicy trustManagerFactory)
+    {
+        foreach (X509Certificate2 anchor in trustManagerFactory.CustomTrustStore)
+        {
+            if (anchor.RawDataMemory.Span.SequenceEqual(certificate.RawDataMemory.Span))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     // OpenSSL can select the first of several distinct trust anchors with the same subject.
     internal static bool TryAlternateTrustAnchor(X509Chain chain, X509Certificate2 leaf)
     {
