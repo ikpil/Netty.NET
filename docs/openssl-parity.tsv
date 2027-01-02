@@ -224,14 +224,14 @@ netty	handler/src/test/java/io/netty/handler/ssl/OpenSslCertificateExceptionTest
 netty	handler/src/test/java/io/netty/handler/ssl/OpenSslClientContextTest.java	2	0	0	0	test/Netty.NET.Handler.Tests/Ssl/OpenSslClientContextTest.cs
 netty	handler/src/test/java/io/netty/handler/ssl/OpenSslConscryptSslEngineInteropTest.java	22	12	0	0	-
 netty	handler/src/test/java/io/netty/handler/ssl/OpenSslCredentialBuilderTest.java	2	1	0	1	test/Netty.NET.Handler.Tests/Ssl/OpenSslCredentialBuilderTest.cs
-netty	handler/src/test/java/io/netty/handler/ssl/OpenSslEngineTest.java	129	61	0	20	test/Netty.NET.Handler.Tests/Ssl/OpenSslEngineTest.cs
+netty	handler/src/test/java/io/netty/handler/ssl/OpenSslEngineTest.java	129	61	0	21	test/Netty.NET.Handler.Tests/Ssl/OpenSslEngineTest.cs
 netty	handler/src/test/java/io/netty/handler/ssl/OpenSslEngineTestParam.java	5	0	0	5	test/Netty.NET.Handler.Tests/Ssl/OpenSslEngineTestParam.cs
 netty	handler/src/test/java/io/netty/handler/ssl/OpenSslErrorStackAssertSSLEngine.java	49	0	0	0	-
 netty	handler/src/test/java/io/netty/handler/ssl/OpenSslJdkSslEngineInteroptTest.java	25	16	0	10	test/Netty.NET.Handler.Tests/Ssl/OpenSslJdkSslEngineInteroptTest.cs
 netty	handler/src/test/java/io/netty/handler/ssl/OpenSslKeyMaterialManagerTest.java	8	1	0	1	test/Netty.NET.Handler.Tests/Ssl/OpenSslKeyMaterialManagerTest.cs
 netty	handler/src/test/java/io/netty/handler/ssl/OpenSslKeyMaterialProviderTest.java	14	2	0	6	test/Netty.NET.Handler.Tests/Ssl/OpenSslKeyMaterialProviderTest.cs
 netty	handler/src/test/java/io/netty/handler/ssl/OpenSslPrivateKeyMethodTest.java	37	3	0	5	test/Netty.NET.Handler.Tests/Ssl/OpenSslPrivateKeyMethodTest.cs
-netty	handler/src/test/java/io/netty/handler/ssl/OpenSslRenegotiateTest.java	12	1	0	0	-
+netty	handler/src/test/java/io/netty/handler/ssl/OpenSslRenegotiateTest.java	12	1	0	2	test/Netty.NET.Handler.Tests/Ssl/OpenSslRenegotiateTest.cs
 netty	handler/src/test/java/io/netty/handler/ssl/OpenSslServerContextTest.java	2	0	0	0	test/Netty.NET.Handler.Tests/Ssl/OpenSslServerContextTest.cs
 netty	handler/src/test/java/io/netty/handler/ssl/OpenSslTest.java	4	4	0	4	test/Netty.NET.Handler.Tests/Ssl/OpenSslTest.cs
 netty	handler/src/test/java/io/netty/handler/ssl/OpenSslTestUtils.java	2	0	0	0	-

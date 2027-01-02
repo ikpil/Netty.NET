@@ -1499,6 +1499,256 @@ public abstract class OpenSslEngineTest : IClassFixture<OpenSslEngineTest.Creden
         });
     }
 
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewProviderTestParams))]
+    public Task TestUnwrapRandomRecordsIntoRandomBuffersJDKCompatibilityModeOn(SSLEngineTestParam param, bool referenceCounted)
+    {
+        return WithUnwrapEngines(param, referenceCounted, TestContext.Current.CancellationToken, (client, server, alloc) =>
+        {
+            for (int seed = 0; seed < 10; seed++)
+            {
+                UnwrapRandomRecords(param.Type(), seed, client, server);
+            }
+        }, serverHandler: false);
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewProviderTestParams))]
+    public Task TestUnwrapRandomRecordsIntoRandomBuffersJDKCompatibilityModeOff(SSLEngineTestParam param, bool referenceCounted)
+    {
+        return WithUnwrapEngines(param, referenceCounted, TestContext.Current.CancellationToken, (client, server, alloc) =>
+        {
+            for (int seed = 0; seed < 10; seed++)
+            {
+                UnwrapRandomRecords(param.Type(), seed, client, server);
+            }
+        }, serverHandler: true);
+    }
+
+    private static void UnwrapRandomRecords(BufferType type, int seed, ReferenceCountedOpenSslEngine client,
+        ReferenceCountedOpenSslEngine server)
+    {
+        var random = new Random(seed);
+        int[] lengths = new int[1 + random.Next(16)];
+        int total = 0;
+        for (int i = 0; i < lengths.Length; i++)
+        {
+            lengths[i] = random.Next(4) switch
+            {
+                0 => 1 + random.Next(64),
+                1 => 1 + random.Next(2048),
+                2 => MAX_PLAINTEXT_LENGTH,
+                _ => 1 + random.Next(MAX_PLAINTEXT_LENGTH)
+            };
+            total += lengths[i];
+        }
+
+        byte[] data = new byte[total];
+        random.NextBytes(data);
+        byte[] wire = new byte[lengths.Length * client.GetSession().GetPacketBufferSize()];
+        int written = 0;
+        int offset = 0;
+        foreach (int length in lengths)
+        {
+            var result = client.Wrap(data.AsSpan(offset, length), wire.AsMemory(written));
+            Assert.Equal(Status.OK, result.GetStatus());
+            Assert.Equal(length, result.BytesConsumed());
+            written += result.BytesProduced();
+            offset += length;
+        }
+
+        var received = new byte[total];
+        int consumed = 0;
+        int produced = 0;
+        bool stalled = false;
+        for (int call = 0; consumed < written || produced < total; call++)
+        {
+            string message = $"seed {seed}, call {call}, consumed {consumed}/{written}, received {produced}/{total}";
+            Assert.True(call < 10000, message);
+            int available = written - consumed;
+            int length = stalled || random.Next(2) == 0 ? available : random.Next(available + 1);
+            int appSize = server.GetSession().GetApplicationBufferSize();
+            var buffers = new List<ByteBuf>();
+            try
+            {
+                var srcs = new List<Memory<byte>>();
+                int remaining = length;
+                do
+                {
+                    int part = remaining == 0 || random.Next(8) == 0 ? 0 :
+                        random.Next(4) == 0 ? remaining : 1 + random.Next(remaining);
+                    var src = NewRandomBuffer(part);
+                    wire.AsSpan(consumed + length - remaining, part).CopyTo(src.Span);
+                    srcs.Add(src);
+                    remaining -= part;
+                }
+                while (remaining > 0);
+
+                var dsts = new Memory<byte>[1 + random.Next(3)];
+                int capacity = 0;
+                for (int i = 0; i < dsts.Length; i++)
+                {
+                    int size = random.Next(5) switch
+                    {
+                        0 => random.Next(17),
+                        1 => 1 + random.Next(2048),
+                        2 => MAX_PLAINTEXT_LENGTH - 1 + random.Next(3),
+                        3 => MAX_RECORD_SIZE,
+                        _ => 1 + random.Next(4 * MAX_PLAINTEXT_LENGTH)
+                    };
+                    dsts[i] = NewRandomBuffer(size);
+                    capacity += size;
+                }
+
+                if (stalled && capacity < appSize)
+                {
+                    capacity += appSize - dsts[^1].Length;
+                    dsts[^1] = NewRandomBuffer(appSize);
+                }
+
+                bool mustMakeProgress = length == available && capacity >= appSize;
+                var result = server.Unwrap(srcs.ToArray(), 0, srcs.Count, dsts, 0, dsts.Length);
+                Assert.True(result.GetStatus() is Status.OK or Status.BUFFER_OVERFLOW or Status.BUFFER_UNDERFLOW, message);
+                // Memory slices have no mutable position. Bound both counts and reconstruct the output in order.
+                Assert.InRange(result.BytesConsumed(), 0, length);
+                Assert.InRange(result.BytesProduced(), 0, Math.Min(total - produced, capacity));
+                int left = result.BytesProduced();
+                foreach (var dst in dsts)
+                {
+                    int count = Math.Min(dst.Length, left);
+                    dst.Span[..count].CopyTo(received.AsSpan(produced));
+                    produced += count;
+                    left -= count;
+                }
+
+                Assert.Equal(0, left);
+                consumed += result.BytesConsumed();
+                stalled = result.BytesConsumed() == 0 && result.BytesProduced() == 0;
+                Assert.True(!stalled || !mustMakeProgress, message);
+            }
+            finally
+            {
+                foreach (var buffer in buffers)
+                {
+                    buffer.Release();
+                }
+            }
+
+            Memory<byte> NewRandomBuffer(int length)
+            {
+                int start = random.Next(16);
+                bool direct = type == BufferType.Direct || type == BufferType.Mixed && random.Next(2) == 0;
+                var buffer = AllocateBuffer(direct ? BufferType.Direct : BufferType.Heap, start + length);
+                buffers.Add(buffer);
+                return buffer.AsMemory(start, length);
+            }
+        }
+
+        Assert.True(data.AsSpan().SequenceEqual(received), $"seed {seed}");
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewProviderTestParams))]
+    public Task TestPartialPacketUnwrapJDKCompatabilityModeOff(SSLEngineTestParam param, bool referenceCounted)
+    {
+        return WithUnwrapEngines(param, referenceCounted, TestContext.Current.CancellationToken, (client, server, alloc) =>
+        {
+            var data = new byte[1536];
+            Random.Shared.NextBytes(data);
+            var enc = AllocateBuffer(param.Type(), client.GetSession().GetPacketBufferSize());
+            var plain = AllocateBuffer(param.Type(), server.GetSession().GetApplicationBufferSize());
+            try
+            {
+                var wire = enc.AsMemory(0, enc.Capacity());
+                var first = client.Wrap(data.AsSpan(0, 1024), wire);
+                Assert.Equal(Status.OK, first.GetStatus());
+                Assert.Equal(1024, first.BytesConsumed());
+                var second = client.Wrap(data.AsSpan(1024), wire[first.BytesProduced()..]);
+                Assert.Equal(Status.OK, second.GetStatus());
+                Assert.Equal(512, second.BytesConsumed());
+                wire = wire[..(first.BytesProduced() + second.BytesProduced())];
+                int half = first.BytesProduced() / 2;
+                int position = 0;
+                foreach (int size in new[] { half, wire.Length - half - 1, 1 })
+                {
+                    var result = server.Unwrap(wire[..size], plain.AsMemory(position, plain.Capacity() - position).Span);
+                    Assert.Equal(Status.OK, result.GetStatus());
+                    Assert.Equal(size, result.BytesConsumed());
+                    position += result.BytesProduced();
+                    wire = wire[size..];
+                }
+
+                Assert.True(data.AsSpan().SequenceEqual(plain.AsMemory(0, position).Span));
+            }
+            finally
+            {
+                enc.Release();
+                plain.Release();
+            }
+        }, clientHandler: true);
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewProviderTestParams))]
+    public Task TestBufferUnderFlowAvoidedIfJDKCompatabilityModeOff(SSLEngineTestParam param, bool referenceCounted)
+    {
+        return WithUnwrapEngines(param, referenceCounted, TestContext.Current.CancellationToken, (client, server, alloc) =>
+        {
+            var enc = AllocateBuffer(param.Type(), client.GetSession().GetPacketBufferSize());
+            var plain = AllocateBuffer(param.Type(), server.GetSession().GetApplicationBufferSize());
+            try
+            {
+                var wire = enc.AsMemory(0, enc.Capacity());
+                var wrapped = client.Wrap(new byte[1024], wire);
+                Assert.Equal(Status.OK, wrapped.GetStatus());
+                Assert.Equal(1024, wrapped.BytesConsumed());
+                int remaining = wrapped.BytesProduced();
+                var dst = plain.AsMemory(0, plain.Capacity()).Span;
+                int header = SslUtils.SSL_RECORD_HEADER_LENGTH;
+                AssertUnwrap(server.Unwrap(wire[..(header - 1)], dst), Status.OK, header - 1, 0);
+                AssertUnwrap(server.Unwrap(wire.Slice(header - 1, 1), dst), Status.OK, 1, 0);
+                remaining -= header;
+
+                int part = remaining - 1 - header;
+                AssertUnwrap(server.Unwrap(wire.Slice(header, part), dst), Status.OK, part, 0);
+                remaining -= part;
+                // The Java limit drops below the current position, then position is reset to zero.
+                AssertUnwrap(server.Unwrap(wire.Slice(remaining, 0), dst), Status.BUFFER_UNDERFLOW, 0, 0);
+                AssertUnwrap(server.Unwrap(wire[..remaining], dst), Status.OK, remaining, 0);
+            }
+            finally
+            {
+                enc.Release();
+                plain.Release();
+            }
+        }, clientHandler: true);
+    }
+
+    [Theory(Timeout = 30000)]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TestExtraDataInLastSrcBufferForClientUnwrapNonjdkCompatabilityMode(bool referenceCounted)
+    {
+        var param = new SSLEngineTestParam(BufferType.Direct, SSLEngineTest.ProtocolCipherCombo.Tlsv12(), false);
+        var (clientContext, serverContext) = NewContexts(param, referenceCounted);
+        ReferenceCountedOpenSslEngine client = null;
+        ReferenceCountedOpenSslEngine server = null;
+        try
+        {
+            client = clientContext.NewHandler(UnpooledByteBufAllocator.Default).OpenSslEngine();
+            server = serverContext.NewHandler(UnpooledByteBufAllocator.Default).OpenSslEngine();
+            await Handshake(param.Type(), param.Delegate(), client, server, TestContext.Current.CancellationToken,
+                extraData: true);
+        }
+        finally
+        {
+            client?.Release();
+            server?.Release();
+            clientContext.Release();
+            serverContext.Release();
+        }
+    }
+
     [Fact(Timeout = 30000)]
     public async Task LeakedEngineIsReclaimedWhileContextAlive()
     {
@@ -2526,11 +2776,11 @@ public abstract class OpenSslEngineTest : IClassFixture<OpenSslEngineTest.Creden
     }
 
     private static async Task Handshake(BufferType type, bool @delegate, ReferenceCountedOpenSslEngine client,
-        ReferenceCountedOpenSslEngine server, CancellationToken cancellationToken)
+        ReferenceCountedOpenSslEngine server, CancellationToken cancellationToken, bool extraData = false)
     {
         var executor = @delegate ? new DelayingExecutor() : null;
         var clientToServer = AllocateBuffer(type, client.GetSession().GetPacketBufferSize());
-        var serverToClient = AllocateBuffer(type, server.GetSession().GetPacketBufferSize());
+        var serverToClient = AllocateBuffer(type, server.GetSession().GetPacketBufferSize() * (extraData ? 2 : 1));
         var serverApp = AllocateBuffer(type, server.GetSession().GetApplicationBufferSize());
         var clientApp = AllocateBuffer(type, client.GetSession().GetApplicationBufferSize());
         var empty = AllocateBuffer(type, 0);
@@ -2553,6 +2803,13 @@ public abstract class OpenSslEngineTest : IClassFixture<OpenSslEngineTest.Creden
                 if (!serverFinished)
                 {
                     serverFinished = Wrap(server, ref serverToClient);
+                    if (extraData && serverFinished)
+                    {
+                        var output = serverToClient.AsMemory(serverToClient.WriterIndex(), serverToClient.WritableBytes());
+                        var result = server.Wrap(new byte[8], output);
+                        Assert.Equal(8, result.BytesConsumed());
+                        serverToClient.WriterIndex(serverToClient.WriterIndex() + result.BytesProduced());
+                    }
                 }
 
                 // TLS 1.3 can deliver session updates after the main handshake.
@@ -2563,7 +2820,7 @@ public abstract class OpenSslEngineTest : IClassFixture<OpenSslEngineTest.Creden
                         clientFinished |= Unwrap(client, serverToClient, ref clientApp);
                     }
                 }
-                else
+                else if (!extraData)
                 {
                     Assert.Equal(0, serverToClient.ReadableBytes());
                 }
@@ -2575,7 +2832,7 @@ public abstract class OpenSslEngineTest : IClassFixture<OpenSslEngineTest.Creden
                         serverFinished = Unwrap(server, clientToServer, ref serverApp);
                     }
                 }
-                else
+                else if (!extraData)
                 {
                     Assert.False(clientToServer.IsReadable());
                 }
@@ -2591,7 +2848,8 @@ public abstract class OpenSslEngineTest : IClassFixture<OpenSslEngineTest.Creden
                     await Task.Delay(1, cancellationToken);
                 }
             }
-            while (!clientFinished || !serverFinished || clientToServer.IsReadable() || serverToClient.IsReadable());
+            while (!clientFinished || !serverFinished ||
+                   (!extraData && (clientToServer.IsReadable() || serverToClient.IsReadable())));
         }
         finally
         {
