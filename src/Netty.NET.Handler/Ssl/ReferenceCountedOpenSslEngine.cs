@@ -431,7 +431,13 @@ internal class ReferenceCountedOpenSslEngine : AbstractReferenceCounted, IApplic
         }
 
         // The remote peer may not support the extension.
-        string applicationProtocol = SSL.GetAlpnSelected(_ssl);
+        string applicationProtocol = _apn.Protocol() switch
+        {
+            ApplicationProtocolConfig.Protocol.NPN => SSL.GetNextProtoNegotiated(_ssl),
+            ApplicationProtocolConfig.Protocol.NPN_AND_ALPN => SSL.GetAlpnSelected(_ssl) ?? SSL.GetNextProtoNegotiated(_ssl),
+            _ => SSL.GetAlpnSelected(_ssl)
+        };
+
         if (applicationProtocol != null)
         {
             _applicationProtocol = SelectApplicationProtocol(_apn.Protocols(),

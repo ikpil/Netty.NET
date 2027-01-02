@@ -33,6 +33,7 @@ using Netty.NET.Transport.Channels.Embedded;
 using static Netty.NET.Handler.Ssl.SslHandler;
 using Netty.NET.Buffer;
 using Netty.NET.Common;
+using Netty.NET.Common.Concurrent;
 using Netty.NET.Common.Internal;
 using Netty.NET.Handler.Ssl;
 
@@ -88,6 +89,39 @@ public abstract class OpenSslEngineTest : IClassFixture<OpenSslEngineTest.Creden
         return new ApplicationProtocolConfig(ApplicationProtocolConfig.Protocol.ALPN,
             ApplicationProtocolConfig.SelectorFailureBehavior.NO_ADVERTISE,
             ApplicationProtocolConfig.SelectedListenerFailureBehavior.ACCEPT, protocols);
+    }
+
+    [Theory]
+    [MemberData(nameof(NewProviderTestParams))]
+    public void TestNpn(SSLEngineTestParam param, bool referenceCounted)
+    {
+        Assert.SkipUnless(OpenSsl.IsAvailable(), "OpenSSL unavailable.");
+        string version = OpenSsl.VersionString();
+        Assert.SkipUnless(!version.StartsWith("LibreSSL ", StringComparison.Ordinal)
+            || !Version.TryParse(version[9..], out var number) || number < new Version(2, 6, 1),
+            "LibreSSL 2.6.1 removed NPN support.");
+        var apn = new ApplicationProtocolConfig(ApplicationProtocolConfig.Protocol.NPN,
+            ApplicationProtocolConfig.SelectorFailureBehavior.NO_ADVERTISE,
+            ApplicationProtocolConfig.SelectedListenerFailureBehavior.ACCEPT, PREFERRED_APPLICATION_LEVEL_PROTOCOL);
+        var provider = referenceCounted ? SslProvider.OPENSSL_REFCNT : SslProvider.OPENSSL;
+        var cert = SSLEngineTest.GetCachedCertificate();
+        // NPN is not reliably supported with TLS 1.3 (openssl/openssl#3665).
+        var server = OpenSslEngineTestParam.WrapContext(param,
+            SslContextBuilder.ForServer((AsymmetricAlgorithm)cert.GetKeyPair(), cert.GetCertificate())
+                .SslProvider(provider).Protocols("TLSv1.2").ApplicationProtocolConfig(apn).Build());
+        ReferenceCountedOpenSslContext client = null;
+        try
+        {
+            client = OpenSslEngineTestParam.WrapContext(param, SslContextBuilder.ForClient()
+                .TrustManager(cert.GetCertificate()).EndpointIdentificationAlgorithm(null)
+                .SslProvider(provider).Protocols("TLSv1.2").ApplicationProtocolConfig(apn).Build());
+            RunHandlerTest(client, server, PREFERRED_APPLICATION_LEVEL_PROTOCOL, param);
+        }
+        finally
+        {
+            client?.Release();
+            server.Release();
+        }
     }
 
     [Theory]
@@ -269,16 +303,34 @@ public abstract class OpenSslEngineTest : IClassFixture<OpenSslEngineTest.Creden
         }
     }
 
-    private static void RunHandlerTest(SslContext clientCtx, SslContext serverCtx)
+    private sealed class PendingTasks : Queue<Action>, IExecutor
     {
-        var clientHandler = clientCtx.NewHandler(UnpooledByteBufAllocator.Default, "localhost", 443);
-        var serverHandler = serverCtx.NewHandler(UnpooledByteBufAllocator.Default);
+        public void Execute(Action command)
+        {
+            Enqueue(command);
+        }
+    }
+
+    private static void RunHandlerTest(SslContext clientCtx, SslContext serverCtx, string expected = "h2",
+        SSLEngineTestParam param = null)
+    {
+        var tasks = param?.Delegate() == true ? new PendingTasks() : null;
+        var alloc = UnpooledByteBufAllocator.Default;
+        var clientHandler = param == null
+            ? clientCtx.NewHandler(alloc, "localhost", 443)
+            : tasks == null ? clientCtx.NewHandler(alloc) : clientCtx.NewHandler(alloc, tasks);
+        var serverHandler = tasks == null ? serverCtx.NewHandler(alloc) : serverCtx.NewHandler(alloc, tasks);
         var client = new EmbeddedChannel(clientHandler);
         var server = new EmbeddedChannel(serverHandler);
         try
         {
             for (int i = 0; i < 20; i++)
             {
+                while (tasks != null && tasks.TryDequeue(out var task))
+                {
+                    task();
+                }
+
                 Transfer(client, server);
                 Transfer(server, client);
                 if (clientHandler.HandshakeTask().IsCompleted && serverHandler.HandshakeTask().IsCompleted)
@@ -289,10 +341,10 @@ public abstract class OpenSslEngineTest : IClassFixture<OpenSslEngineTest.Creden
 
             Assert.True(clientHandler.HandshakeTask().IsCompletedSuccessfully, clientHandler.HandshakeTask().Exception?.ToString());
             Assert.True(serverHandler.HandshakeTask().IsCompletedSuccessfully, serverHandler.HandshakeTask().Exception?.ToString());
-            WriteAndVerifyReceived("I am a client", client, server);
-            WriteAndVerifyReceived("I am a server", server, client);
-            Assert.Equal("h2", clientHandler.ApplicationProtocol());
-            Assert.Equal("h2", serverHandler.ApplicationProtocol());
+            WriteAndVerifyReceived("I am a client", client, server, param);
+            WriteAndVerifyReceived("I am a server", server, client, param);
+            Assert.Equal(expected, clientHandler.ApplicationProtocol());
+            Assert.Equal(expected, serverHandler.ApplicationProtocol());
         }
         finally
         {
@@ -316,10 +368,12 @@ public abstract class OpenSslEngineTest : IClassFixture<OpenSslEngineTest.Creden
         receiver.RunPendingTasks();
     }
 
-    private static void WriteAndVerifyReceived(string text, EmbeddedChannel sender, EmbeddedChannel receiver)
+    private static void WriteAndVerifyReceived(string text, EmbeddedChannel sender, EmbeddedChannel receiver,
+        SSLEngineTestParam param)
     {
         byte[] message = Encoding.ASCII.GetBytes(text);
-        Assert.True(sender.WriteOutbound(Unpooled.WrappedBuffer(message)));
+        var data = param == null ? Unpooled.WrappedBuffer(message) : AllocateBuffer(param.Type(), message.Length).WriteBytes(message);
+        Assert.True(sender.WriteOutbound(data));
         Transfer(sender, receiver);
         var received = receiver.ReadInbound<ByteBuf>();
         Assert.NotNull(received);

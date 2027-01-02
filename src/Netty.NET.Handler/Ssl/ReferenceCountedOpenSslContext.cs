@@ -161,7 +161,15 @@ internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceC
             if (nextProtoList.Count > 0)
             {
                 int selectorBehavior = OpenSslSelectorFailureBehavior(_apn.SelectorFailureBehavior());
-                SSLContext.SetAlpnProtos(_ctx, nextProtoList, selectorBehavior);
+                if (_apn.Protocol() is ApplicationProtocolConfig.Protocol.NPN or ApplicationProtocolConfig.Protocol.NPN_AND_ALPN)
+                {
+                    SSLContext.SetNpnProtos(_ctx, nextProtoList, selectorBehavior);
+                }
+
+                if (_apn.Protocol() is ApplicationProtocolConfig.Protocol.ALPN or ApplicationProtocolConfig.Protocol.NPN_AND_ALPN)
+                {
+                    SSLContext.SetAlpnProtos(_ctx, nextProtoList, selectorBehavior);
+                }
             }
 
             if (EnableOcsp)
@@ -348,9 +356,10 @@ internal abstract class ReferenceCountedOpenSslContext : SslContext, IReferenceC
             return NONE_PROTOCOL_NEGOTIATOR;
         }
 
-        if (config.NegotiationProtocol() != ApplicationProtocolConfig.Protocol.ALPN)
+        if (config.NegotiationProtocol() is not (ApplicationProtocolConfig.Protocol.ALPN
+            or ApplicationProtocolConfig.Protocol.NPN or ApplicationProtocolConfig.Protocol.NPN_AND_ALPN))
         {
-            throw new NotSupportedException("NPN is not implemented by this OpenSSL binding.");
+            throw new NotSupportedException(config.NegotiationProtocol().ToString());
         }
 
         if (config.ListenerFailure() is not (ApplicationProtocolConfig.SelectedListenerFailureBehavior.ACCEPT

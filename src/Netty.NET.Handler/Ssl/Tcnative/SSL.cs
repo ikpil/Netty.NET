@@ -291,6 +291,14 @@ internal static class SSL
         ssl.Dispose();
     }
 
+    internal static string GetNextProtoNegotiated(Connection ssl)
+    {
+        SSL_get0_next_proto_negotiated(ssl, out IntPtr data, out uint length);
+        string protocol = length == 0 ? null : Marshal.PtrToStringUTF8(data, checked((int)length));
+        GC.KeepAlive(ssl);
+        return protocol;
+    }
+
     internal static string GetAlpnSelected(Connection ssl)
     {
         if (SSL_get0_alpn_selected == null)

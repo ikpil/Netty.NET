@@ -331,6 +331,12 @@ internal static class LibSsl
         internal static readonly CallbackControl SSL_CTX_callback_ctrl = Bind<CallbackControl>(nameof(SSL_CTX_callback_ctrl));
         internal static readonly GetResponse GetOcspResponse = Bind<GetResponse>("SSL_ctrl");
         internal static readonly Control SSL_CTX_ctrl = Bind<Control>(nameof(SSL_CTX_ctrl));
+        internal static readonly SetAlpnSelectCallback SSL_CTX_set_next_proto_select_cb =
+            BindOptional<SetAlpnSelectCallback>(nameof(SSL_CTX_set_next_proto_select_cb));
+        internal static readonly SetAlpnSelectCallback SSL_CTX_set_next_protos_advertised_cb =
+            BindOptional<SetAlpnSelectCallback>(nameof(SSL_CTX_set_next_protos_advertised_cb));
+        internal static readonly GetAlpnSelection SSL_get0_next_proto_negotiated =
+            BindOptional<GetAlpnSelection>(nameof(SSL_get0_next_proto_negotiated));
         internal static readonly SetAlpnProtocols SSL_CTX_set_alpn_protos =
             BindOptional<SetAlpnProtocols>(nameof(SSL_CTX_set_alpn_protos));
         internal static readonly SetAlpnSelectCallback SSL_CTX_set_alpn_select_cb =

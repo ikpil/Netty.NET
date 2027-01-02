@@ -78,6 +78,7 @@ internal sealed class SSLContext : SafeHandle
     internal sealed class ContextState
     {
         internal readonly int Protocol;
+        internal byte[] NextProtoData;
         internal byte[] AlpnProtoData;
         // tcnative 2.0.85 leaves this zero-initialized even when setAlpnProtos0 receives a fallback.
         internal readonly int AlpnSelectorFailureBehavior = SSL_SELECTOR_FAILURE_NO_ADVERTISE;
@@ -362,6 +363,75 @@ internal sealed class SSLContext : SafeHandle
         }
 
         return output.ToArray();
+    }
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate int NextProtosCallback(IntPtr ssl, out IntPtr output, out uint length, IntPtr argument);
+
+    private static readonly NextProtosCallback AdvertiseNextProtos = NextProtos;
+    private static readonly AlpnSelectCallback SelectNpn = SelectNextProtocol;
+
+    internal static void SetNpnProtos(SSLContext ctx, IList<string> protocols, int selectorFailureBehavior)
+    {
+        SetNpnProtos0(ctx, ProtocolsToWireFormat(protocols), selectorFailureBehavior);
+    }
+
+    private static void SetNpnProtos0(SSLContext ctx, byte[] protocols, int selectorFailureBehavior)
+    {
+        if (SSL_CTX_set_next_proto_select_cb == null || SSL_CTX_set_next_protos_advertised_cb == null
+            || SSL_get0_next_proto_negotiated == null)
+        {
+            throw new NotSupportedException("NPN is unavailable in this TLS library.");
+        }
+
+        // OpenSSL reads the advertised list after the callback returns.
+        var supported = GC.AllocateArray<byte>(protocols.Length, pinned: true);
+        protocols.CopyTo(supported, 0);
+        ctx.State.NextProtoData = supported;
+        IntPtr argument = GCHandle.ToIntPtr(ctx.stateHandle);
+        if (ctx.State.Mode == SSL_MODE_CLIENT)
+        {
+            SSL_CTX_set_next_proto_select_cb(ctx, Marshal.GetFunctionPointerForDelegate(SelectNpn), argument);
+        }
+        else
+        {
+            SSL_CTX_set_next_protos_advertised_cb(ctx, Marshal.GetFunctionPointerForDelegate(AdvertiseNextProtos), argument);
+        }
+    }
+
+    private static int NextProtos(IntPtr ssl, out IntPtr output, out uint length, IntPtr argument)
+    {
+        try
+        {
+            var state = (ContextState)GCHandle.FromIntPtr(argument).Target;
+            output = Marshal.UnsafeAddrOfPinnedArrayElement(state.NextProtoData, 0);
+            length = (uint)state.NextProtoData.Length;
+            return 0;
+        }
+        catch (Exception)
+        {
+            output = IntPtr.Zero;
+            length = 0;
+            return 2;
+        }
+    }
+
+    private static int SelectNextProtocol(IntPtr ssl, out IntPtr output, out byte outputLength,
+        IntPtr input, uint inputLength, IntPtr argument)
+    {
+        try
+        {
+            var state = (ContextState)GCHandle.FromIntPtr(argument).Target;
+            // tcnative 2.0.85 leaves next_selector_failure_behavior zero-initialized.
+            return SelectNextProto(out output, out outputLength, input, checked((int)inputLength),
+                state.NextProtoData, SSL_SELECTOR_FAILURE_NO_ADVERTISE);
+        }
+        catch (Exception)
+        {
+            output = IntPtr.Zero;
+            outputLength = 0;
+            return 2;
+        }
     }
 
     internal static void SetAlpnProtos(SSLContext ctx, IList<string> protocols, int selectorFailureBehavior)
