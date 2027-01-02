@@ -78,6 +78,8 @@ internal static class SSL
     internal static readonly int SSL_OP_ALLOW_UNSAFE_LEGACY_RENEGOTIATION = LibCrypto.BoringSsl ? 0 : 1 << 18;
     internal const int SSL_OP_NO_TICKET = 1 << 14;
     internal const int SSL_OP_CIPHER_SERVER_PREFERENCE = 1 << 22;
+    private const int SSL_CTRL_MODE = 33;
+    internal const int SSL_MODE_ENABLE_PARTIAL_WRITE = 1;
     internal const int SSL_MODE_ACCEPT_MOVING_WRITE_BUFFER = 2;
     internal static readonly int SSL_OP_NO_SSLV3 = LibCrypto.BoringSsl ? 0 : 1 << 25;
     internal const int SSL_OP_NO_TLSV1 = 1 << 26;
@@ -382,6 +384,22 @@ internal static class SSL
     {
         const int maxSealOverheadLength = 16 + 48 + 1 + 15 + 1 + 2 + 2 + 5;
         return GetVersionInt(ssl) >= 0x0304 ? maxSealOverheadLength + 1 : maxSealOverheadLength;
+    }
+
+    internal static int SetMode(Connection ssl, int mode)
+    {
+        ArgumentNullException.ThrowIfNull(ssl);
+        return LibCrypto.BoringSsl
+            ? unchecked((int)SSL_set_mode(ssl, (uint)mode))
+            : (int)SSL_ctrl(ssl, SSL_CTRL_MODE, new CLong(mode), IntPtr.Zero).Value;
+    }
+
+    internal static int GetMode(Connection ssl)
+    {
+        ArgumentNullException.ThrowIfNull(ssl);
+        return LibCrypto.BoringSsl
+            ? unchecked((int)SSL_get_mode(ssl))
+            : (int)SSL_ctrl(ssl, SSL_CTRL_MODE, default, IntPtr.Zero).Value;
     }
 
     internal static int GetOptions(Connection ssl)

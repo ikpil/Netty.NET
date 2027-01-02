@@ -647,3 +647,11 @@ env io.netty.handler.ssl.openssl.backend=boringssl \
     and exclude the last byte. One unwrap consumes all supplied ciphertext
     but produces only the first record. Memory slices preserve the Java
     position and limit without copying to a zero-based buffer.
+55. OpenSslEngineTest.java:1021 TestInputTooBigAndFillsUpBuffersJDKCompatabilityModeOff
+    uses NewHandler on both sides and the provider argument from checkpoint 50.
+    The first partial wrap succeeds. Retrying against the same destination
+    reports BUFFER_OVERFLOW with zero progress. A single unwrap of the
+    concatenated records must reproduce both original plaintext buffers.
+    Enable SSL_MODE_ENABLE_PARTIAL_WRITE outside JDK compatibility mode
+    and attempt each source once per Wrap. SSL.GetMode and SetMode use
+    SSL_ctrl on OpenSSL and the exported mode functions on BoringSSL.

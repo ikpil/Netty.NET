@@ -1351,6 +1351,118 @@ public abstract class OpenSslEngineTest : IClassFixture<OpenSslEngineTest.Creden
         }
     }
 
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewProviderTestParams))]
+    public async Task TestInputTooBigAndFillsUpBuffersJDKCompatabilityModeOff(
+        SSLEngineTestParam param, bool referenceCounted)
+    {
+        Assert.SkipUnless(OpenSsl.IsAvailable(), "OpenSSL unavailable.");
+        var provider = referenceCounted ? SslProvider.OPENSSL_REFCNT : SslProvider.OPENSSL;
+        var cert = SSLEngineTest.GetCachedCertificate();
+        var clientContext = OpenSslEngineTestParam.WrapContext(param, SslContextBuilder.ForClient()
+            .TrustManager(cert.GetCertificate())
+            .SslProvider(provider)
+            .Protocols(param.Protocols())
+            .Ciphers(param.Ciphers())
+            .EndpointIdentificationAlgorithm(null)
+            .Build());
+        ReferenceCountedOpenSslContext serverContext = null;
+        ReferenceCountedOpenSslEngine client = null;
+        ReferenceCountedOpenSslEngine server = null;
+        ByteBuf plainClient = null;
+        ByteBuf plainClient2 = null;
+        ByteBuf plainClientTotal = null;
+        ByteBuf encClientToServerTooSmall = null;
+        ByteBuf encClientToServer = null;
+        ByteBuf encClientToServerTotal = null;
+        ByteBuf plainServer = null;
+        try
+        {
+            client = clientContext.NewHandler(UnpooledByteBufAllocator.Default).OpenSslEngine();
+            serverContext = OpenSslEngineTestParam.WrapContext(param,
+                SslContextBuilder.ForServer((AsymmetricAlgorithm)cert.GetKeyPair(), cert.GetCertificate())
+                    .SslProvider(provider)
+                    .Protocols(param.Protocols())
+                    .Ciphers(param.Ciphers())
+                    .Build());
+            server = serverContext.NewHandler(UnpooledByteBufAllocator.Default).OpenSslEngine();
+
+            plainClient = AllocateBuffer(param.Type(), MAX_PLAINTEXT_LENGTH + 100).WriteZero(MAX_PLAINTEXT_LENGTH + 100);
+            plainClient2 = AllocateBuffer(param.Type(), 512).WriteZero(512);
+            plainClientTotal = AllocateBuffer(param.Type(), plainClient.Capacity() + plainClient2.Capacity());
+            plainClientTotal.WriteBytes(plainClient).WriteBytes(plainClient2);
+            plainClient.ReaderIndex(0);
+            plainClient2.ReaderIndex(0);
+
+            // The capacity is designed to trigger an overflow condition.
+            encClientToServerTooSmall = AllocateBuffer(param.Type(), MAX_PLAINTEXT_LENGTH + 28);
+            encClientToServer = AllocateBuffer(param.Type(), client.GetSession().GetApplicationBufferSize());
+            encClientToServerTotal = AllocateBuffer(param.Type(), client.GetSession().GetApplicationBufferSize() << 1);
+            plainServer = AllocateBuffer(param.Type(), server.GetSession().GetApplicationBufferSize() << 1);
+
+            await Handshake(param.Type(), param.Delegate(), client, server, TestContext.Current.CancellationToken);
+
+            int plainClientRemaining = plainClient.ReadableBytes();
+            int tooSmallRemaining = encClientToServerTooSmall.WritableBytes();
+            var result = Wrap(plainClient, encClientToServerTooSmall);
+            Assert.Equal(Status.OK, result.GetStatus());
+            Assert.Equal(plainClientRemaining - plainClient.ReadableBytes(), result.BytesConsumed());
+            Assert.Equal(tooSmallRemaining - encClientToServerTooSmall.WritableBytes(), result.BytesProduced());
+
+            result = Wrap(plainClient, encClientToServerTooSmall);
+            Assert.Equal(Status.BUFFER_OVERFLOW, result.GetStatus());
+            Assert.Equal(0, result.BytesConsumed());
+            Assert.Equal(0, result.BytesProduced());
+
+            plainClientRemaining = plainClient.ReadableBytes();
+            int encClientToServerRemaining = encClientToServer.WritableBytes();
+            result = Wrap(plainClient, encClientToServer);
+            Assert.Equal(Status.OK, result.GetStatus());
+            Assert.Equal(plainClientRemaining, result.BytesConsumed());
+            Assert.Equal(encClientToServerRemaining - encClientToServer.WritableBytes(), result.BytesProduced());
+            Assert.Equal(0, plainClient.ReadableBytes());
+
+            int plainClient2Remaining = plainClient2.ReadableBytes();
+            encClientToServerRemaining = encClientToServer.WritableBytes();
+            result = Wrap(plainClient2, encClientToServer);
+            Assert.Equal(Status.OK, result.GetStatus());
+            Assert.Equal(plainClient2Remaining, result.BytesConsumed());
+            Assert.Equal(encClientToServerRemaining - encClientToServer.WritableBytes(), result.BytesProduced());
+
+            // Concatenate both encrypted buffers and unwrap in a single call.
+            encClientToServerTotal.WriteBytes(encClientToServerTooSmall).WriteBytes(encClientToServer);
+            int totalRemaining = encClientToServerTotal.ReadableBytes();
+            result = server.Unwrap(encClientToServerTotal.AsMemory(0, totalRemaining),
+                plainServer.AsMemory(0, plainServer.Capacity()).Span);
+            Assert.Equal(Status.OK, result.GetStatus());
+            Assert.Equal(totalRemaining, result.BytesConsumed());
+            plainServer.WriterIndex(result.BytesProduced());
+            Assert.Equal(plainClientTotal, plainServer);
+
+            EngineResult Wrap(ByteBuf src, ByteBuf dst)
+            {
+                var wrapped = client.Wrap(src.ReadableMemory.Span, dst.AsMemory(dst.WriterIndex(), dst.WritableBytes()));
+                src.SkipBytes(wrapped.BytesConsumed());
+                dst.WriterIndex(dst.WriterIndex() + wrapped.BytesProduced());
+                return wrapped;
+            }
+        }
+        finally
+        {
+            plainClient?.Release();
+            plainClient2?.Release();
+            plainClientTotal?.Release();
+            encClientToServerTooSmall?.Release();
+            encClientToServer?.Release();
+            encClientToServerTotal?.Release();
+            plainServer?.Release();
+            client?.Release();
+            server?.Release();
+            clientContext.Release();
+            serverContext?.Release();
+        }
+    }
+
     private static async Task WithClientEngine(SSLEngineTestParam param, bool referenceCounted,
         CancellationToken cancellationToken, Action<ReferenceCountedOpenSslEngine> test, bool jdkCompatibilityMode = true)
     {

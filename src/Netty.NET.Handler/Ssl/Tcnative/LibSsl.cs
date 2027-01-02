@@ -98,6 +98,12 @@ internal static class LibSsl
     internal delegate ulong Options(SSLContext ctx, ulong options);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate uint SetConnectionMode(SSL.Connection ssl, uint mode);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate uint GetConnectionMode(SSL.Connection ssl);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     internal delegate ulong ConnectionOptions(SSL.Connection ssl, ulong options);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
@@ -304,6 +310,10 @@ internal static class LibSsl
         internal static readonly Method TLS_method = Bind<Method>(nameof(TLS_method));
         internal static readonly NewContext SSL_CTX_new = Bind<NewContext>(LibCrypto.BoringSsl ? "netty_SSL_CTX_new" : nameof(SSL_CTX_new));
         internal static readonly Release SSL_CTX_free = Bind<Release>(nameof(SSL_CTX_free));
+        internal static readonly SetConnectionMode SSL_set_mode = LibCrypto.BoringSsl
+            ? Bind<SetConnectionMode>(nameof(SSL_set_mode)) : null;
+        internal static readonly GetConnectionMode SSL_get_mode = LibCrypto.BoringSsl
+            ? Bind<GetConnectionMode>(nameof(SSL_get_mode)) : null;
         internal static readonly GetConnectionOptions SSL_get_options = Bind<GetConnectionOptions>(nameof(SSL_get_options));
         internal static readonly AddContextCredential SSL_CTX_add1_credential =
             BindOptional<AddContextCredential>(nameof(SSL_CTX_add1_credential));

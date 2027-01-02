@@ -108,6 +108,11 @@ internal class ReferenceCountedOpenSslEngine : AbstractReferenceCounted, IApplic
                 SSL.EnableOcsp(_ssl);
             }
 
+            if (!jdkCompatibilityMode)
+            {
+                SSL.SetMode(_ssl, SSL.GetMode(_ssl) | SSL.SSL_MODE_ENABLE_PARTIAL_WRITE);
+            }
+
             if ((SSL.GetOptions(_ssl) & SSL.SSL_OP_NO_TLSV1_3) == 0 && SystemPropertyUtil.GetBoolean(_clientMode
                     ? "jdk.tls.client.enableSessionTicketExtension" : "jdk.tls.server.enableSessionTicketExtension", true))
             {
@@ -841,14 +846,24 @@ internal class ReferenceCountedOpenSslEngine : AbstractReferenceCounted, IApplic
                         continue;
                     }
 
-                    int available = SSL.BioLengthByteBuffer(_networkBio) - _maxWrapOverhead;
-                    if (available <= 0)
+                    int count;
+                    if (JdkCompatibilityMode)
                     {
-                        return NewResult(BUFFER_OVERFLOW, GetHandshakeStatus(), consumed,
-                            dst.Length - SSL.BioLengthByteBuffer(_networkBio));
+                        count = Math.Min(src.Length, MaxPlaintextLength - consumed);
+                    }
+                    else
+                    {
+                        // SSL_write keeps state between calls. Only attempt a write that fits.
+                        int available = SSL.BioLengthByteBuffer(_networkBio) - _maxWrapOverhead;
+                        if (available <= 0)
+                        {
+                            return NewResult(BUFFER_OVERFLOW, GetHandshakeStatus(), consumed,
+                                dst.Length - SSL.BioLengthByteBuffer(_networkBio));
+                        }
+
+                        count = Math.Min(src.Length, available);
                     }
 
-                    int count = Math.Min(Math.Min(src.Length, MaxPlaintextLength), available);
                     int written = SSL.WriteToSSL(_ssl, src, count);
                     if (written <= 0)
                     {
@@ -865,8 +880,9 @@ internal class ReferenceCountedOpenSslEngine : AbstractReferenceCounted, IApplic
                     }
 
                     consumed += written;
-                    src = src[written..];
-                    if (JdkCompatibilityMode || handshaking || SSL.BioLengthByteBuffer(_networkBio) == 0)
+                    // A partial write leaves the rest of this source for the next wrap call.
+                    src = default;
+                    if (JdkCompatibilityMode || SSL.BioLengthByteBuffer(_networkBio) == 0)
                     {
                         break;
                     }
