@@ -87,6 +87,7 @@ internal sealed class SSLContext : SafeHandle
         internal readonly byte[] ContextId = new byte[20];
         internal readonly ReaderWriterLockSlim Mutex = new ReaderWriterLockSlim();
         internal ISSLSessionCache SessionCache;
+        internal Func<SSL.Connection, string, bool> SniHostnameMatcher;
         internal ICertificateCallback CertificateCallback;
         internal ICertificateRequestedCallback CertRequestedCallback;
         internal IAsyncSSLPrivateKeyMethod PrivateKeyMethod;
@@ -551,12 +552,12 @@ internal sealed class SSLContext : SafeHandle
 
     private static readonly ServerNameCallback ServerName = MatchServerName;
 
-    internal static void SetSniHostnameMatcher(SSLContext ctx)
+    internal static void SetSniHostnameMatcher(SSLContext ctx, Func<SSL.Connection, string, bool> matcher)
     {
         const int SSL_CTRL_SET_TLSEXT_SERVERNAME_CB = 53;
         const int SSL_CTRL_SET_TLSEXT_SERVERNAME_ARG = 54;
-        var callback = Marshal.GetFunctionPointerForDelegate(ServerName);
-        var argument = GCHandle.ToIntPtr(ctx.stateHandle);
+        var callback = matcher == null ? IntPtr.Zero : Marshal.GetFunctionPointerForDelegate(ServerName);
+        var argument = matcher == null ? IntPtr.Zero : GCHandle.ToIntPtr(ctx.stateHandle);
         bool installed = LibCrypto.BoringSsl
             ? SSL_CTX_set_tlsext_servername_arg(ctx, argument) == 1
               && SSL_CTX_set_tlsext_servername_callback(ctx, callback) == 1
@@ -566,6 +567,8 @@ internal sealed class SSLContext : SafeHandle
         {
             throw new InvalidOperationException("Failed to install the SNI hostname matcher.");
         }
+
+        ctx.State.SniHostnameMatcher = matcher;
     }
 
     private static int MatchServerName(IntPtr ssl, IntPtr alert, IntPtr argument)
@@ -582,7 +585,7 @@ internal sealed class SSLContext : SafeHandle
             }
 
             string hostname = SSL.GetSniHostname(connection);
-            return hostname == null || connection.ExtendedSession?.Engine.CheckSniHostnameMatch(hostname) != false
+            return hostname == null || state.SniHostnameMatcher == null || state.SniHostnameMatcher(connection, hostname)
                 ? SSL_TLSEXT_ERR_OK : SSL_TLSEXT_ERR_ALERT_FATAL;
         }
         catch (Exception)

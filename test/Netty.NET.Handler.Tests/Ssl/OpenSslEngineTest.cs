@@ -1221,9 +1221,10 @@ public abstract class OpenSslEngineTest : IClassFixture<OpenSslEngineTest.Creden
     }
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void SniMatcherControlsServerHandshake(bool accept)
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    public void SniMatcherControlsServerHandshake(bool accept, bool removeMatcher)
     {
         Assert.SkipUnless(OpenSsl.IsAvailable(), "OpenSSL unavailable.");
         var bundle = new CertificateBuilder().Subject("CN=example.com").SetIsCertificateAuthority(true).BuildSelfSigned();
@@ -1242,7 +1243,12 @@ public abstract class OpenSslEngineTest : IClassFixture<OpenSslEngineTest.Creden
                 return accept;
             });
 
-            if (accept)
+            if (removeMatcher)
+            {
+                SSLContext.SetSniHostnameMatcher(serverContext.Ctx, null);
+            }
+
+            if (accept || removeMatcher)
             {
                 Handshake(client, server);
             }
@@ -1251,7 +1257,7 @@ public abstract class OpenSslEngineTest : IClassFixture<OpenSslEngineTest.Creden
                 Assert.ThrowsAny<AuthenticationException>(() => Handshake(client, server));
             }
 
-            Assert.Equal("example.com", requested);
+            Assert.Equal(removeMatcher ? null : "example.com", requested);
         }
         finally
         {
