@@ -1778,6 +1778,183 @@ public abstract class OpenSslEngineTest : IClassFixture<OpenSslEngineTest.Creden
         }
     }
 
+    [Theory]
+    [MemberData(nameof(NewProviderTestParams))]
+    public void TestAlertNotLostWhenHandshakeFailsAfterTask(SSLEngineTestParam param, bool referenceCounted)
+    {
+        TestAlertNotLostWhenHandshakeFailsAfterTask0(param, referenceCounted, false);
+    }
+
+    [Theory]
+    [MemberData(nameof(NewProviderTestParams))]
+    public void TestAlertNotLostWhenHandshakeFailsAfterTaskEmptyDst(SSLEngineTestParam param, bool referenceCounted)
+    {
+        TestAlertNotLostWhenHandshakeFailsAfterTask0(param, referenceCounted, true);
+    }
+
+    private sealed class InvalidSignatureMethod : IOpenSslPrivateKeyMethod
+    {
+        public byte[] Sign(IOpenSslEngine engine, int signatureAlgorithm, byte[] input)
+        {
+            var signature = new byte[256];
+            Random.Shared.NextBytes(signature);
+            return signature;
+        }
+
+        public byte[] Decrypt(IOpenSslEngine engine, byte[] input)
+        {
+            throw new NotSupportedException();
+        }
+    }
+
+    private static void TestAlertNotLostWhenHandshakeFailsAfterTask0(SSLEngineTestParam param,
+        bool referenceCounted, bool emptyDstFirst)
+    {
+        Assert.SkipUnless(OpenSsl.IsBoringSSL() && param is OpenSslEngineTestParam { UseTasks: true }
+            && param.Combo() == SSLEngineTest.ProtocolCipherCombo.Tlsv13(),
+            "Requires delegated certificate verification and TLS 1.3.");
+        var provider = referenceCounted ? SslProvider.OPENSSL_REFCNT : SslProvider.OPENSSL;
+        var cert = SSLEngineTest.GetCachedCertificate();
+        using var factory = OpenSslX509KeyManagerFactory.NewKeyless(cert.GetCertificate());
+        var clientContext = OpenSslEngineTestParam.WrapContext(param, SslContextBuilder.ForClient()
+            .KeyManager(factory).Option(OpenSslContextOption.PRIVATE_KEY_METHOD, new InvalidSignatureMethod())
+            .TrustManager(InsecureTrustManagerFactory.INSTANCE).SslProvider(provider)
+            .Protocols(param.Protocols()).Ciphers(param.Ciphers()).Build());
+        ReferenceCountedOpenSslContext serverContext = null;
+        ReferenceCountedOpenSslEngine client = null;
+        ReferenceCountedOpenSslEngine server = null;
+        var buffers = new List<ByteBuf>();
+        try
+        {
+            serverContext = OpenSslEngineTestParam.WrapContext(param,
+                SslContextBuilder.ForServer((AsymmetricAlgorithm)cert.GetKeyPair(), cert.GetCertificate())
+                    .TrustManager(InsecureTrustManagerFactory.INSTANCE).ClientAuth(ClientAuth.REQUIRE)
+                    .SslProvider(provider).Protocols(param.Protocols()).Ciphers(param.Ciphers()).Build());
+            client = clientContext.NewEngine(UnpooledByteBufAllocator.Default);
+            server = serverContext.NewEngine(UnpooledByteBufAllocator.Default);
+            var cToS = Allocate(client.GetSession().GetPacketBufferSize());
+            var sToC = Allocate(server.GetSession().GetPacketBufferSize());
+            var clientApp = Allocate(client.GetSession().GetApplicationBufferSize());
+            var serverApp = Allocate(server.GetSession().GetApplicationBufferSize());
+            client.BeginHandshake();
+            server.BeginHandshake();
+            bool clientFinished = false;
+            bool taskRunAfterClientFinished = false;
+            for (int i = 0; i < 16 && !taskRunAfterClientFinished; i++)
+            {
+                clientFinished |= WrapAll(client, cToS, out int sent);
+                var input = cToS[..sent];
+                while (!input.IsEmpty)
+                {
+                    var result = server.Unwrap(input, serverApp.Span);
+                    input = input[result.BytesConsumed()..];
+                    if (result.GetHandshakeStatus() == HandshakeStatus.NEED_TASK)
+                    {
+                        RunTasks(server);
+                        if (clientFinished)
+                        {
+                            taskRunAfterClientFinished = true;
+                            break;
+                        }
+                    }
+                    else if (result.BytesConsumed() == 0)
+                    {
+                        break;
+                    }
+                }
+
+                if (taskRunAfterClientFinished)
+                {
+                    break;
+                }
+
+                WrapAll(server, sToC, out sent);
+                input = sToC[..sent];
+                while (!input.IsEmpty)
+                {
+                    var result = client.Unwrap(input, clientApp.Span);
+                    input = input[result.BytesConsumed()..];
+                    if (result.GetHandshakeStatus() == HandshakeStatus.NEED_TASK)
+                    {
+                        RunTasks(client);
+                    }
+                    else if (result.BytesConsumed() == 0)
+                    {
+                        break;
+                    }
+                }
+            }
+
+            Assert.True(taskRunAfterClientFinished);
+            if (emptyDstFirst)
+            {
+                var result = server.Wrap([], Memory<byte>.Empty);
+                AssertUnwrap(result, Status.BUFFER_OVERFLOW, 0, 0);
+                Assert.Equal(HandshakeStatus.NEED_WRAP, result.GetHandshakeStatus());
+            }
+
+            Assert.Equal(HandshakeStatus.NEED_WRAP, server.GetHandshakeStatus());
+            var alert = server.Wrap([], sToC);
+            Assert.Equal(HandshakeStatus.NEED_WRAP, alert.GetHandshakeStatus());
+            Assert.InRange(alert.BytesProduced(), 1, sToC.Length);
+            Assert.ThrowsAny<AuthenticationException>(() => server.Wrap([], sToC[alert.BytesProduced()..]));
+            var cause = Assert.ThrowsAny<AuthenticationException>(() =>
+            {
+                var input = sToC[..alert.BytesProduced()];
+                while (!input.IsEmpty)
+                {
+                    int consumed = client.Unwrap(input, clientApp.Span).BytesConsumed();
+                    if (consumed == 0)
+                    {
+                        break;
+                    }
+
+                    input = input[consumed..];
+                }
+            });
+            Assert.Contains("ALERT", cause.Message);
+        }
+        finally
+        {
+            foreach (var buffer in buffers)
+            {
+                buffer.Release();
+            }
+
+            client?.Release();
+            server?.Release();
+            clientContext.Release();
+            serverContext?.Release();
+        }
+
+        Memory<byte> Allocate(int size)
+        {
+            var buffer = AllocateBuffer(param.Type(), size);
+            buffers.Add(buffer);
+            return buffer.AsMemory(0, size);
+        }
+    }
+
+    private static bool WrapAll(ReferenceCountedOpenSslEngine engine, Memory<byte> dst, out int written)
+    {
+        bool finished = false;
+        written = 0;
+        for (;;)
+        {
+            var result = engine.Wrap([], dst[written..]);
+            written += result.BytesProduced();
+            finished |= result.GetHandshakeStatus() == HandshakeStatus.FINISHED;
+            if (result.GetHandshakeStatus() == HandshakeStatus.NEED_TASK)
+            {
+                RunTasks(engine);
+            }
+            else if (result.BytesProduced() == 0)
+            {
+                return finished;
+            }
+        }
+    }
+
     [Fact(Timeout = 30000)]
     public async Task LeakedEngineIsReclaimedWhileContextAlive()
     {

@@ -165,7 +165,17 @@ public class OpenSslVerifyContractTest
         Assert.SkipUnless(LibSsl.IsLoaded(), "OpenSSL 3 libssl is unavailable.");
 
         var verifier = new RecordingVerifier { Result = result };
-        Assert.Equal(expected, RejectHandshake(verifier, depth, useChain: true));
+        if (LibCrypto.BoringSsl)
+        {
+            // Custom verification records a generic local error. The peer receives the specific alert.
+            Assert.Equal(X509_V_ERR_APPLICATION_VERIFICATION,
+                RejectHandshake(verifier, depth, useChain: true, expectedAlert: expected));
+        }
+        else
+        {
+            Assert.Equal(expected, RejectHandshake(verifier, depth, useChain: true));
+        }
+
         Assert.Equal(1, verifier.Calls);
         Assert.Equal(Math.Min(2, depth), verifier.Chain.Length);
     }
@@ -191,10 +201,18 @@ public class OpenSslVerifyContractTest
         Assert.Equal(1, verifier.Calls);
     }
 
-    private static int RejectHandshake(RecordingVerifier verifier, int depth, bool clear = false, bool useChain = false)
+    private static int RejectHandshake(RecordingVerifier verifier, int depth, bool clear = false,
+        bool useChain = false, int? expectedAlert = null)
     {
         using SSLContext serverCtx = SSLContext.Make(SSL.SSL_PROTOCOL_ALL, SSL.SSL_MODE_SERVER);
         using SSLContext clientCtx = SSLContext.Make(SSL.SSL_PROTOCOL_ALL, SSL.SSL_MODE_CLIENT);
+        if (expectedAlert.HasValue)
+        {
+            // TLS 1.2 sends this alert before the change of cipher state.
+            SSLContext.SetOptions(clientCtx, SSL.SSL_OP_NO_TLSV1_3);
+            SSLContext.SetOptions(serverCtx, SSL.SSL_OP_NO_TLSV1_3);
+        }
+
         SSLContext.SetVerify(clientCtx, SSL.SSL_CVERIFY_OPTIONAL, 10);
         SSLContext.SetCertVerifyCallback(clientCtx, verifier);
         if (clear)
@@ -221,18 +239,28 @@ public class OpenSslVerifyContractTest
         Memory<byte> request = OpenSslByteBufferHandshakeTest.Flush(clientBio);
         Assert.False(DoHandshake(server, serverBio, ref request));
         Memory<byte> response = OpenSslByteBufferHandshakeTest.Flush(serverBio);
+        int statusResult;
         SSL.BioSetByteBuffer(clientBio, response, response.Length, false);
         try
         {
             int status = SSL.DoHandshake(client);
             Assert.True(status < 0);
             Assert.Equal(1, SSL.GetError(client, status));
-            return (int)LibSsl.Bind<VerifyResult>("SSL_get_verify_result")(client).Value;
+            statusResult = (int)LibSsl.Bind<VerifyResult>("SSL_get_verify_result")(client).Value;
         }
         finally
         {
             SSL.BioClearByteBuffer(clientBio);
             SSL.ClearError();
         }
+
+        if (expectedAlert.HasValue)
+        {
+            var alert = OpenSslByteBufferHandshakeTest.Flush(clientBio);
+            int code = LibSsl.Functions.SSL_alert_from_verify_result(new CLong(expectedAlert.Value));
+            Assert.Equal(new byte[] { 21, 3, 3, 0, 2, 2, (byte)code }, alert.ToArray());
+        }
+
+        return statusResult;
     }
 }

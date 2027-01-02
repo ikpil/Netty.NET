@@ -70,6 +70,7 @@ internal sealed class SSLContext : SafeHandle
 
     private static readonly CertificateRequestedCallback RequestCertificate = CertRequested;
     private static readonly CertificateCallback SelectCertificate = CertificateCb;
+    private static readonly VerifyCallback CustomVerify = SslCertCustomVerify;
     private static readonly VerifyCallback VerifyCertificate = SslCertVerify;
     private static readonly PasswordCallback Password = SslPasswordCallback;
     internal static readonly IntPtr PasswordCallbackAddress = Marshal.GetFunctionPointerForDelegate(Password);
@@ -997,7 +998,16 @@ internal sealed class SSLContext : SafeHandle
             ctx.DangerousAddRef(ref retained);
             IntPtr callback = verifier == null ? IntPtr.Zero : Marshal.GetFunctionPointerForDelegate(VerifyCertificate);
             Volatile.Write(ref ctx.State.Verifier, verifier);
-            SSL_CTX_set_cert_verify_callback(ctx, callback, IntPtr.Zero);
+            if (LibCrypto.BoringSsl)
+            {
+                int mode = SetVerifyConfig(ref ctx.State.VerifyMode, ref ctx.State.VerifyDepth, SSL_CVERIFY_IGNORED, -1);
+                SSL_CTX_set_custom_verify(ctx, verifier == null ? 0 : mode,
+                    verifier == null ? IntPtr.Zero : Marshal.GetFunctionPointerForDelegate(CustomVerify));
+            }
+            else
+            {
+                SSL_CTX_set_cert_verify_callback(ctx, callback, IntPtr.Zero);
+            }
         }
         finally
         {
@@ -1006,6 +1016,78 @@ internal sealed class SSLContext : SafeHandle
                 ctx.DangerousRelease();
             }
         }
+    }
+
+    private static int SslCertCustomVerify(IntPtr ssl, IntPtr alert)
+    {
+        const int VerifyOk = 0;
+        const int VerifyInvalid = 1;
+        const int VerifyRetry = 2;
+        SslState state = null;
+        int result = X509_V_ERR_UNSPECIFIED;
+        try
+        {
+            IntPtr data = SSL_get_ex_data(ssl, AppData.SslIndex);
+            if (data == IntPtr.Zero)
+            {
+                return VerifyInvalid;
+            }
+
+            state = (SslState)GCHandle.FromIntPtr(data).Target;
+            if (state.Task is CertificateVerifierTask task)
+            {
+                if (!task.Complete)
+                {
+                    return VerifyRetry;
+                }
+
+                result = task.ReturnValue;
+                state.Task = null;
+            }
+            else
+            {
+                IntPtr chain = SSL_get0_peer_certificates(ssl);
+                var verifier = Volatile.Read(ref state.Context.Verifier);
+                if (chain == IntPtr.Zero || verifier == null)
+                {
+                    return VerifyInvalid;
+                }
+
+                int count = LibCrypto.Functions.UntrustedCount(chain);
+                var certs = new byte[Math.Min(state.VerifyDepth, count)][];
+                for (int i = 0; i < certs.Length; i++)
+                {
+                    IntPtr buffer = LibCrypto.Functions.UntrustedValue(chain, i);
+                    certs[i] = new byte[checked((int)CRYPTO_BUFFER_len(buffer))];
+                    Marshal.Copy(CRYPTO_BUFFER_data(buffer), certs[i], 0, certs[i].Length);
+                }
+
+                string auth = AuthenticationMethod(ssl);
+                if (Volatile.Read(ref state.Context.UseTasks))
+                {
+                    state.TaskConsumed = false;
+                    state.Task = new CertificateVerifierTask(state.Context.Engines.Get(ssl), certs, auth, verifier, count);
+                    return VerifyRetry;
+                }
+
+                result = CertificateVerifierTask.Verify(ssl, certs, auth, verifier, count);
+            }
+        }
+        catch (Exception cause)
+        {
+            if (state != null)
+            {
+                state.CallbackFailure = cause;
+            }
+        }
+
+        if (result == X509_V_OK)
+        {
+            return VerifyOk;
+        }
+
+        Marshal.WriteByte(alert, (byte)SSL_alert_from_verify_result(new CLong(result)));
+        return VerifyInvalid;
     }
 
     private static int SslCertVerify(IntPtr store, IntPtr argument)

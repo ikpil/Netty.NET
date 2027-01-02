@@ -606,7 +606,8 @@ internal class ReferenceCountedOpenSslEngine : AbstractReferenceCounted, IApplic
                 return PendingStatus();
             }
 
-            if (error is SSL.SSL_ERROR_WANT_X509_LOOKUP or SSL.SSL_ERROR_WANT_PRIVATE_KEY_OPERATION)
+            if (error is SSL.SSL_ERROR_WANT_X509_LOOKUP or SSL.SSL_ERROR_WANT_CERTIFICATE_VERIFY or
+                SSL.SSL_ERROR_WANT_PRIVATE_KEY_OPERATION)
             {
                 return NEED_TASK;
             }
@@ -907,7 +908,8 @@ internal class ReferenceCountedOpenSslEngine : AbstractReferenceCounted, IApplic
                         {
                             SSL.SSL_ERROR_WANT_READ => NewResult(OK, NEED_UNWRAP, consumed, produced),
                             SSL.SSL_ERROR_WANT_WRITE => NewResult(produced > 0 ? OK : BUFFER_OVERFLOW, NEED_WRAP, consumed, produced),
-                            SSL.SSL_ERROR_WANT_X509_LOOKUP or SSL.SSL_ERROR_WANT_PRIVATE_KEY_OPERATION =>
+                            SSL.SSL_ERROR_WANT_X509_LOOKUP or SSL.SSL_ERROR_WANT_CERTIFICATE_VERIFY or
+                                SSL.SSL_ERROR_WANT_PRIVATE_KEY_OPERATION =>
                                 NewResult(OK, NEED_TASK, consumed, produced),
                             _ => NewResult(OK, FailWithAlert("SSL_write"), consumed, produced)
                         };
@@ -1085,7 +1087,8 @@ internal class ReferenceCountedOpenSslEngine : AbstractReferenceCounted, IApplic
                             return NewResult(CLOSED, GetHandshakeStatus(), consumed, produced);
                         }
 
-                        if (error is SSL.SSL_ERROR_WANT_X509_LOOKUP or SSL.SSL_ERROR_WANT_PRIVATE_KEY_OPERATION)
+                        if (error is SSL.SSL_ERROR_WANT_X509_LOOKUP or SSL.SSL_ERROR_WANT_CERTIFICATE_VERIFY or
+                            SSL.SSL_ERROR_WANT_PRIVATE_KEY_OPERATION)
                         {
                             return NewResult(OK, NEED_TASK, consumed, produced);
                         }

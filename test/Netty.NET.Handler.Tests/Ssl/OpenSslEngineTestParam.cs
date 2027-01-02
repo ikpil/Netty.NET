@@ -59,6 +59,8 @@ internal sealed class OpenSslEngineTestParam : SSLEngineTestParam
         return ctx;
     }
 
+    internal bool UseTasks => _useTasks;
+
     internal static bool IsUsingTickets(SSLEngineTestParam param)
     {
         return param is OpenSslEngineTestParam { _useTickets: true };

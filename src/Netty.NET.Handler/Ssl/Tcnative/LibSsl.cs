@@ -29,6 +29,15 @@ internal static class LibSsl
     }
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate IntPtr BorrowedData(IntPtr pointer);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate nuint CryptoBufferLength(IntPtr buffer);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate int VerifyAlert(CLong result);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     internal delegate IntPtr Method();
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
@@ -273,6 +282,15 @@ internal static class LibSsl
         internal static readonly SslOperation SSL_pending = Bind<SslOperation>(nameof(SSL_pending));
         internal static readonly GetVersion SSL_get_version = Bind<GetVersion>(nameof(SSL_get_version));
         internal static readonly SslOperation SSL_version = Bind<SslOperation>(nameof(SSL_version));
+        internal static readonly ContextVerify SSL_CTX_set_custom_verify =
+            BindOptional<ContextVerify>(nameof(SSL_CTX_set_custom_verify));
+        internal static readonly BorrowedData SSL_get0_peer_certificates =
+            BindOptional<BorrowedData>(nameof(SSL_get0_peer_certificates));
+        internal static readonly BorrowedData CRYPTO_BUFFER_data = BindOptional<BorrowedData>(nameof(CRYPTO_BUFFER_data));
+        internal static readonly CryptoBufferLength CRYPTO_BUFFER_len =
+            BindOptional<CryptoBufferLength>(nameof(CRYPTO_BUFFER_len));
+        internal static readonly VerifyAlert SSL_alert_from_verify_result =
+            BindOptional<VerifyAlert>(nameof(SSL_alert_from_verify_result));
         internal static readonly ContextVerify SSL_CTX_set_verify = Bind<ContextVerify>(nameof(SSL_CTX_set_verify));
         internal static readonly ContextDepth SSL_CTX_set_verify_depth = Bind<ContextDepth>(nameof(SSL_CTX_set_verify_depth));
         internal static readonly ConnectionVerify SSL_set_verify = Bind<ConnectionVerify>(nameof(SSL_set_verify));
