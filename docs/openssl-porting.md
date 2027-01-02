@@ -640,3 +640,10 @@ env io.netty.handler.ssl.openssl.backend=boringssl \
     entering the call before handshake completion. Java continues at the
     record limit solely to reject null buffers. CLR views are value types,
     so the scan can stop there. Cap additions before they overflow.
+54. OpenSslEngineTest.java:938 maps to
+    TestMultipleRecordsInOneBufferWithNonZeroPositionJDKCompatabilityModeOff
+    with the extra provider argument from checkpoint 50. Use both engines
+    from NewHandler. Wrap the same 1024 bytes twice, start at offset one
+    and exclude the last byte. One unwrap consumes all supplied ciphertext
+    but produces only the first record. Memory slices preserve the Java
+    position and limit without copying to a zero-based buffer.
