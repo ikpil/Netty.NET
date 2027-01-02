@@ -49,13 +49,13 @@ before marking a row complete. Each row counts once before parameter expansion.
 
 | Java test group | 포팅 완료 | 테스트 누락 | 구현 수정 필요 | .NET 환경 차이로 인한 불가피한 제외 | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| OpenSslEngineTest | 12 | 22 | 0 | 1 | 35 |
+| OpenSslEngineTest | 16 | 18 | 0 | 1 | 35 |
 | JDK client, OpenSSL server | 0 | 16 | 0 | 5 | 21 |
 | OpenSSL client, JDK server | 2 | 9 | 0 | 5 | 16 |
 | Conscrypt interop, both directions | 0 | 0 | 0 | 29 | 29 |
 | OpenSslCertificateExceptionTest | 2 | 0 | 0 | 0 | 2 |
 | OpenSslRenegotiateTest | 0 | 1 | 0 | 0 | 1 |
-| Total | 16 | 48 | 0 | 40 | 104 |
+| Total | 20 | 44 | 0 | 40 | 104 |
 
 Filter by disposition to plan work. 38 active tests remain.
 The original 11 implementation gaps are listed below.

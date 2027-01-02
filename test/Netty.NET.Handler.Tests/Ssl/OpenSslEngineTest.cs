@@ -1325,6 +1325,79 @@ public abstract class OpenSslEngineTest : IClassFixture<OpenSslEngineTest.Creden
         GC.KeepAlive(engine);
     }
 
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewProviderTestParams))]
+    public Task TestDefaultTLS1NotAcceptedByDefaultServer(SSLEngineTestParam param, bool referenceCounted)
+    {
+        return TestDefaultTLS1NotAcceptedByDefault(param, referenceCounted, null, "TLSv1",
+            TestContext.Current.CancellationToken);
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewProviderTestParams))]
+    public Task TestDefaultTLS11NotAcceptedByDefaultServer(SSLEngineTestParam param, bool referenceCounted)
+    {
+        return TestDefaultTLS1NotAcceptedByDefault(param, referenceCounted, null, "TLSv1.1",
+            TestContext.Current.CancellationToken);
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewProviderTestParams))]
+    public Task TestDefaultTLS1NotAcceptedByDefaultClient(SSLEngineTestParam param, bool referenceCounted)
+    {
+        return TestDefaultTLS1NotAcceptedByDefault(param, referenceCounted, "TLSv1", null,
+            TestContext.Current.CancellationToken);
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewProviderTestParams))]
+    public Task TestDefaultTLS11NotAcceptedByDefaultClient(SSLEngineTestParam param, bool referenceCounted)
+    {
+        return TestDefaultTLS1NotAcceptedByDefault(param, referenceCounted, "TLSv1.1", null,
+            TestContext.Current.CancellationToken);
+    }
+
+    private static async Task TestDefaultTLS1NotAcceptedByDefault(SSLEngineTestParam param, bool referenceCounted,
+        string clientProtocol, string serverProtocol, CancellationToken token)
+    {
+        Assert.SkipUnless(OpenSsl.IsAvailable(), "OpenSSL unavailable.");
+        var provider = referenceCounted ? SslProvider.OPENSSL_REFCNT : SslProvider.OPENSSL;
+        var clientBuilder = SslContextBuilder.ForClient().TrustManager(InsecureTrustManagerFactory.INSTANCE)
+            .SslProvider(provider);
+        if (clientProtocol != null)
+        {
+            clientBuilder.Protocols(clientProtocol);
+        }
+
+        var cert = SSLEngineTest.GetCachedCertificate();
+        var serverBuilder = SslContextBuilder.ForServer((AsymmetricAlgorithm)cert.GetKeyPair(), cert.GetCertificate())
+            .SslProvider(provider);
+        if (serverProtocol != null)
+        {
+            serverBuilder.Protocols(serverProtocol);
+        }
+
+        var clientContext = OpenSslEngineTestParam.WrapContext(param, clientBuilder.Build());
+        ReferenceCountedOpenSslContext serverContext = null;
+        ReferenceCountedOpenSslEngine client = null;
+        ReferenceCountedOpenSslEngine server = null;
+        try
+        {
+            serverContext = OpenSslEngineTestParam.WrapContext(param, serverBuilder.Build());
+            client = clientContext.NewEngine(UnpooledByteBufAllocator.Default);
+            server = serverContext.NewEngine(UnpooledByteBufAllocator.Default);
+            await Assert.ThrowsAnyAsync<AuthenticationException>(
+                () => Handshake(param.Type(), param.Delegate(), client, server, token));
+        }
+        finally
+        {
+            client?.Release();
+            server?.Release();
+            clientContext.Release();
+            serverContext?.Release();
+        }
+    }
+
     [Theory]
     [MemberData(nameof(NewTestParams))]
     public void TestExtractMasterkeyWorksCorrectly(SSLEngineTestParam param)
