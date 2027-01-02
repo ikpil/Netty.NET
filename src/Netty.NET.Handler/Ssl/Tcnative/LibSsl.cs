@@ -32,6 +32,12 @@ internal static class LibSsl
     internal delegate IntPtr Method();
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate nuint ReadRandom(SSL.Connection ssl, [Out] byte[] output, nuint length);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate nuint ReadMasterKey(IntPtr session, [Out] byte[] output, nuint length);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     internal delegate nuint PeerAlgorithms(SSL.Connection ssl, out IntPtr algorithms);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
@@ -288,6 +294,9 @@ internal static class LibSsl
         // SSL_get0_group_name was added in OpenSSL 3.2.
         internal static readonly BorrowedPointer SSL_get0_group_name = BindOptional<BorrowedPointer>(nameof(SSL_get0_group_name));
         internal static readonly ServerName SSL_get_servername = Bind<ServerName>(nameof(SSL_get_servername));
+        internal static readonly ReadRandom SSL_get_client_random = Bind<ReadRandom>(nameof(SSL_get_client_random));
+        internal static readonly ReadRandom SSL_get_server_random = Bind<ReadRandom>(nameof(SSL_get_server_random));
+        internal static readonly ReadMasterKey SSL_SESSION_get_master_key = Bind<ReadMasterKey>(nameof(SSL_SESSION_get_master_key));
         internal static readonly BorrowedPointer SSL_get_session = Bind<BorrowedPointer>(nameof(SSL_get_session));
         // BoringSSL returns uint64_t even on Windows, where OpenSSL returns a 32-bit long.
         private static readonly SessionTime OpenSslSessionTime = LibCrypto.BoringSsl

@@ -576,6 +576,49 @@ internal static class SSL
         return name;
     }
 
+    internal static byte[] GetClientRandom(Connection ssl)
+    {
+        return GetRandom(ssl, SSL_get_client_random);
+    }
+
+    internal static byte[] GetServerRandom(Connection ssl)
+    {
+        return GetRandom(ssl, SSL_get_server_random);
+    }
+
+    private static byte[] GetRandom(Connection ssl, LibSsl.ReadRandom read)
+    {
+        nuint length = read(ssl, null, 0);
+        var bytes = new byte[checked((int)length)];
+        if (read(ssl, bytes, length) != length)
+        {
+            throw new InvalidOperationException("Unexpected TLS random length.");
+        }
+
+        return bytes;
+    }
+
+    internal static byte[] GetMasterKey(Connection ssl)
+    {
+        IntPtr session = SSL_get_session(ssl);
+        if (session == IntPtr.Zero)
+        {
+            return null;
+        }
+
+        nuint length = SSL_SESSION_get_master_key(session, null, 0);
+        var key = new byte[checked((int)length)];
+        nuint written = SSL_SESSION_get_master_key(session, key, length);
+        GC.KeepAlive(ssl);
+        if (written != length)
+        {
+            CryptographicOperations.ZeroMemory(key);
+            throw new InvalidOperationException("Unexpected TLS master key length.");
+        }
+
+        return key;
+    }
+
     internal static byte[] GetSessionId(Connection ssl)
     {
         IntPtr session = SSL_get_session(ssl);

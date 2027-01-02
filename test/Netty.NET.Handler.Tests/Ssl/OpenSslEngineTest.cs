@@ -1267,6 +1267,103 @@ public abstract class OpenSslEngineTest : IClassFixture<OpenSslEngineTest.Creden
         }
     }
 
+    [Theory]
+    [MemberData(nameof(NewTestParams))]
+    public void TestExtractMasterkeyWorksCorrectly(SSLEngineTestParam param)
+    {
+        if (param.Combo() != SSLEngineTest.ProtocolCipherCombo.Tlsv12())
+        {
+            return;
+        }
+
+        var (client, server, clientContext, serverContext) = NewJdkCompatibilityModeEngines(param, false);
+        const string enabledCipher = "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256";
+        try
+        {
+            Assert.SkipUnless(Array.IndexOf(client.GetSupportedCipherSuites(), enabledCipher) >= 0,
+                "The Diffie-Hellman cipher is not supported on this runtime.");
+            client.SetEnabledCipherSuites([enabledCipher]);
+            server.SetEnabledCipherSuites([enabledCipher]);
+            int appBufferMax = client.GetSession().GetApplicationBufferSize();
+            int netBufferMax = client.GetSession().GetPacketBufferSize();
+            var clientIn = new byte[appBufferMax + 50];
+            var serverIn = new byte[appBufferMax + 50];
+            var cToS = new byte[netBufferMax];
+            var sToC = new byte[netBufferMax];
+            ReadOnlySpan<byte> clientOut = "Hi Server, I'm Client"u8;
+            ReadOnlySpan<byte> serverOut = "Hello Client, I'm Server"u8;
+            int clientSent = 0, serverSent = 0, clientReceived = 0, serverReceived = 0;
+            int clientBytes = 0, serverBytes = 0;
+            bool asserted = false;
+            for (int i = 0; i < 1000; i++)
+            {
+                var cw = client.Wrap(clientOut[clientSent..], cToS.AsMemory(clientBytes));
+                var sw = server.Wrap(serverOut[serverSent..], sToC.AsMemory(serverBytes));
+                clientSent += cw.BytesConsumed();
+                serverSent += sw.BytesConsumed();
+                clientBytes += cw.BytesProduced();
+                serverBytes += sw.BytesProduced();
+                RunTasks(client);
+                RunTasks(server);
+
+                var cu = client.Unwrap(sToC.AsMemory(0, serverBytes), clientIn.AsSpan(clientReceived));
+                var su = server.Unwrap(cToS.AsMemory(0, clientBytes), serverIn.AsSpan(serverReceived));
+                clientReceived += cu.BytesProduced();
+                serverReceived += su.BytesProduced();
+                RunTasks(client);
+                RunTasks(server);
+                if (serverReceived == clientOut.Length && clientReceived == serverOut.Length)
+                {
+                    var serverSsl = serverContext.Ctx.State.Engines.Get(server.SslPointer());
+                    var clientSsl = clientContext.Ctx.State.Engines.Get(client.SslPointer());
+                    byte[] serverRandom = SSL.GetServerRandom(serverSsl);
+                    byte[] clientRandom = SSL.GetClientRandom(clientSsl);
+                    byte[] serverKey = SSL.GetMasterKey(serverSsl);
+                    byte[] clientKey = SSL.GetMasterKey(clientSsl);
+                    byte[] block = null;
+                    try
+                    {
+                        Assert.NotNull(serverKey);
+                        Assert.NotNull(clientKey);
+                        Assert.True(CryptographicOperations.FixedTimeEquals(serverKey, clientKey));
+                        // RFC 5246 section 6.3 places both SHA-256 MAC keys before the AES keys.
+                        const int macSize = 32;
+                        const int keySize = 16;
+                        block = PseudoRandomFunction.Hash(serverKey, "key expansion"u8.ToArray(),
+                            [.. serverRandom, .. clientRandom], 2 * (macSize + keySize), "HmacSha256");
+                        using var aes = Aes.Create();
+                        aes.SetKey(block.AsSpan(2 * macSize, keySize));
+                        var payload = cToS.AsSpan(5, su.BytesConsumed() - 5);
+                        byte[] plain = aes.DecryptCbc(payload[keySize..], payload[..keySize], PaddingMode.None);
+                        Assert.True(plain.AsSpan().StartsWith(clientOut));
+                        asserted = true;
+                        break;
+                    }
+                    finally
+                    {
+                        CryptographicOperations.ZeroMemory(serverKey);
+                        CryptographicOperations.ZeroMemory(clientKey);
+                        CryptographicOperations.ZeroMemory(block);
+                    }
+                }
+
+                clientBytes -= su.BytesConsumed();
+                serverBytes -= cu.BytesConsumed();
+                cToS.AsSpan(su.BytesConsumed(), clientBytes).CopyTo(cToS);
+                sToC.AsSpan(cu.BytesConsumed(), serverBytes).CopyTo(sToC);
+            }
+
+            Assert.True(asserted, "The assertions were never executed.");
+        }
+        finally
+        {
+            client.Release();
+            server.Release();
+            clientContext.Release();
+            serverContext.Release();
+        }
+    }
+
     [Theory(Timeout = 120000)]
     [MemberData(nameof(NewProviderTestParams))]
     public Task TestWrapWithDifferentSizesTLSv1(SSLEngineTestParam param, bool referenceCounted)
