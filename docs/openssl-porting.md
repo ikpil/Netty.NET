@@ -662,3 +662,11 @@ env io.netty.handler.ssl.openssl.backend=boringssl \
     session application buffer size and recover every plaintext byte.
     GetPacketBufferSize follows tcnative sslMaxEncryptedLength. BoringSSL
     excludes the 1024-byte compression allowance from SSL3_RT_MAX_COMPRESSED_LENGTH.
+57. OpenSslEngineTest.java:1143 and 1179 map to
+    TestUnwrapFullRecordIntoTooSmallBufferReportsOverflow and
+    TestUnwrapRecordLongerThanMaxRecordSizeFails with the extra provider
+    argument from checkpoint 50. Check zero progress with a 16 KiB minus
+    one byte destination, the expanded session size, a successful retry
+    and rejection of an oversized record using only its header.
+    Unwrap uses NewResultMayFinishHandshake for preflight underflow and
+    overflow. The length exception includes the session application size.

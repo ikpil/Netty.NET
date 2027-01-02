@@ -1500,6 +1500,82 @@ public abstract class OpenSslEngineTest : IClassFixture<OpenSslEngineTest.Creden
         }
     }
 
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewProviderTestParams))]
+    public async Task TestUnwrapFullRecordIntoTooSmallBufferReportsOverflow(SSLEngineTestParam param, bool referenceCounted)
+    {
+        var (client, server, clientContext, serverContext) = NewJdkCompatibilityModeEngines(param, referenceCounted);
+        ByteBuf enc = null;
+        ByteBuf tooSmall = null;
+        ByteBuf plain = null;
+        try
+        {
+            await Handshake(param.Type(), param.Delegate(), client, server, TestContext.Current.CancellationToken);
+
+            byte[] data = new byte[MAX_PLAINTEXT_LENGTH];
+            Random.Shared.NextBytes(data);
+            enc = WrapFullRecord(param, client, data);
+            int recordLength = enc.ReadableBytes();
+
+            tooSmall = AllocateBuffer(param.Type(), MAX_PLAINTEXT_LENGTH - 1);
+            var result = UnwrapRecord(server, enc, tooSmall);
+            Assert.Equal(Status.BUFFER_OVERFLOW, result.GetStatus());
+            Assert.Equal(0, result.BytesConsumed());
+            Assert.Equal(0, result.BytesProduced());
+            Assert.Equal(recordLength, enc.ReadableBytes());
+
+            // The caller is told how much space the record may need.
+            Assert.Equal(MAX_RECORD_SIZE, server.GetSession().GetApplicationBufferSize());
+
+            plain = AllocateBuffer(param.Type(), server.GetSession().GetApplicationBufferSize());
+            result = UnwrapRecord(server, enc, plain);
+            Assert.Equal(Status.OK, result.GetStatus());
+            Assert.Equal(recordLength, result.BytesConsumed());
+            Assert.Equal(MAX_PLAINTEXT_LENGTH, result.BytesProduced());
+            Assert.Equal(data, ByteBufUtil.GetBytes(plain));
+        }
+        finally
+        {
+            plain?.Release();
+            tooSmall?.Release();
+            enc?.Release();
+            client.Release();
+            server.Release();
+            clientContext.Release();
+            serverContext.Release();
+        }
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewProviderTestParams))]
+    public async Task TestUnwrapRecordLongerThanMaxRecordSizeFails(SSLEngineTestParam param, bool referenceCounted)
+    {
+        var (client, server, clientContext, serverContext) = NewJdkCompatibilityModeEngines(param, referenceCounted);
+        ByteBuf header = null;
+        ByteBuf dst = null;
+        try
+        {
+            await Handshake(param.Type(), param.Delegate(), client, server, TestContext.Current.CancellationToken);
+
+            // Only the header of an application data record longer than any valid record.
+            const int length = MAX_RECORD_SIZE + 1;
+            header = AllocateBuffer(param.Type(), SslUtils.SSL_RECORD_HEADER_LENGTH);
+            header.WriteByte(SslUtils.SSL_CONTENT_TYPE_APPLICATION_DATA).WriteByte(3).WriteByte(3).WriteShort(length);
+            dst = AllocateBuffer(param.Type(), MAX_PLAINTEXT_LENGTH);
+            var exception = Assert.Throws<AuthenticationException>(() => UnwrapRecord(server, header, dst));
+            Assert.Contains("Illegal packet length", exception.Message);
+        }
+        finally
+        {
+            dst?.Release();
+            header?.Release();
+            client.Release();
+            server.Release();
+            clientContext.Release();
+            serverContext.Release();
+        }
+    }
+
     private static (ReferenceCountedOpenSslEngine, ReferenceCountedOpenSslEngine,
         ReferenceCountedOpenSslContext, ReferenceCountedOpenSslContext) NewJdkCompatibilityModeEngines(
         SSLEngineTestParam param, bool referenceCounted)

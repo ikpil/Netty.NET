@@ -955,7 +955,7 @@ internal class ReferenceCountedOpenSslEngine : AbstractReferenceCounted, IApplic
             {
                 if (length < SslUtils.SSL_RECORD_HEADER_LENGTH)
                 {
-                    return NewResult(BUFFER_UNDERFLOW, hs, 0, 0);
+                    return NewResultMayFinishHandshake(BUFFER_UNDERFLOW, hs, 0, 0);
                 }
 
                 length = SslUtils.GetEncryptedPacketLength(srcs);
@@ -965,29 +965,35 @@ internal class ReferenceCountedOpenSslEngine : AbstractReferenceCounted, IApplic
                 }
 
                 int payload = length - SslUtils.SSL_RECORD_HEADER_LENGTH;
-                if (payload > capacity && payload > MAX_RECORD_SIZE)
+                if (payload > capacity)
                 {
-                    throw new AuthenticationException("Illegal packet length: " + payload);
-                }
+                    if (payload > MAX_RECORD_SIZE)
+                    {
+                        // Fail before asking the caller for a buffer larger than the session can provide.
+                        throw new AuthenticationException("Illegal packet length: " + payload + " > " +
+                            _session.GetApplicationBufferSize());
+                    }
 
-                if (Math.Min(payload, MaxPlaintextLength) > capacity)
-                {
-                    _session.TryExpandApplicationBufferSize(payload);
-                    return NewResult(BUFFER_OVERFLOW, hs, 0, 0);
+                    // Only the plaintext needs to fit in the destination.
+                    if (Math.Min(payload, MaxPlaintextLength) > capacity)
+                    {
+                        _session.TryExpandApplicationBufferSize(payload);
+                        return NewResultMayFinishHandshake(BUFFER_OVERFLOW, hs, 0, 0);
+                    }
                 }
 
                 if (length < 0 || total < length)
                 {
-                    return NewResult(BUFFER_UNDERFLOW, hs, 0, 0);
+                    return NewResultMayFinishHandshake(BUFFER_UNDERFLOW, hs, 0, 0);
                 }
             }
             else if (length == 0 && SslPending() == 0)
             {
-                return NewResult(BUFFER_UNDERFLOW, hs, 0, 0);
+                return NewResultMayFinishHandshake(BUFFER_UNDERFLOW, hs, 0, 0);
             }
             else if (capacity == 0)
             {
-                return NewResult(BUFFER_OVERFLOW, hs, 0, 0);
+                return NewResultMayFinishHandshake(BUFFER_OVERFLOW, hs, 0, 0);
             }
 
             int consumed = 0;
@@ -1070,9 +1076,13 @@ internal class ReferenceCountedOpenSslEngine : AbstractReferenceCounted, IApplic
                 CloseAll();
             }
 
-            return NewResult(_isInboundDone ? CLOSED : OK, MayFinishHandshake(hs, consumed, produced),
-                consumed, produced);
+            return NewResultMayFinishHandshake(_isInboundDone ? CLOSED : OK, hs, consumed, produced);
         }
+    }
+
+    private EngineResult NewResultMayFinishHandshake(Status status, HandshakeStatus hs, int consumed, int produced)
+    {
+        return NewResult(status, MayFinishHandshake(hs, consumed, produced), consumed, produced);
     }
 
     private HandshakeStatus MayFinishHandshake(HandshakeStatus hs, int consumed, int produced)
