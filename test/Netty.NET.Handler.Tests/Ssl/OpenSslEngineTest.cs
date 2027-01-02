@@ -1399,7 +1399,7 @@ public abstract class OpenSslEngineTest : IClassFixture<OpenSslEngineTest.Creden
             "ADH-DES-CBC3-SHA", "EDH-RSA-DES-CBC3-SHA", "ADH-RC4-MD5", "IDEA-CBC-SHA",
             "RC4-SHA", "CAMELLIA256-SHA", "AECDH-RC4-SHA", "ECDHE-RSA-DES-CBC3-SHA",
             "ECDHE-RSA-AES256-SHA", "ECDHE-RSA-RC4-SHA"
-        ]);
+        ], TestContext.Current.CancellationToken);
     }
 
     [Theory(Timeout = 120000)]
@@ -1412,7 +1412,7 @@ public abstract class OpenSslEngineTest : IClassFixture<OpenSslEngineTest.Creden
             "SEED-SHA", "CAMELLIA128-SHA", "IDEA-CBC-SHA", "AECDH-RC4-SHA",
             "ADH-RC4-MD5", "RC4-SHA", "ECDHE-RSA-DES-CBC3-SHA", "EDH-RSA-DES-CBC3-SHA",
             "AECDH-DES-CBC3-SHA", "ADH-DES-CBC3-SHA", "DES-CBC3-SHA"
-        ]);
+        ], TestContext.Current.CancellationToken);
     }
 
     [Theory(Timeout = 120000)]
@@ -1428,7 +1428,7 @@ public abstract class OpenSslEngineTest : IClassFixture<OpenSslEngineTest.Creden
             "ADH-RC4-MD5", "RC4-SHA", "CAMELLIA256-SHA", "AES128-SHA256",
             "AECDH-RC4-SHA", "ECDHE-RSA-DES-CBC3-SHA", "ECDHE-RSA-AES256-GCM-SHA384", "ECDHE-RSA-AES256-SHA",
             "ECDHE-RSA-RC4-SHA"
-        ]);
+        ], TestContext.Current.CancellationToken);
     }
 
     [Theory(Timeout = 120000)]
@@ -1444,11 +1444,11 @@ public abstract class OpenSslEngineTest : IClassFixture<OpenSslEngineTest.Creden
             "CAMELLIA256-SHA", "AECDH-RC4-SHA", "DHE-RSA-SEED-SHA", "AECDH-AES256-SHA",
             "ECDHE-RSA-DES-CBC3-SHA", "ADH-CAMELLIA256-SHA", "DHE-RSA-CAMELLIA256-SHA", "DHE-RSA-CAMELLIA128-SHA",
             "ECDHE-RSA-RC4-SHA"
-        ]);
+        ], TestContext.Current.CancellationToken);
     }
 
     private static async Task TestWrapWithDifferentSizes(SSLEngineTestParam param, bool referenceCounted,
-        string protocol, string[] ciphers)
+        string protocol, string[] ciphers, CancellationToken cancellationToken)
     {
         Assert.SkipUnless(OpenSsl.IsAvailable() && OpenSsl.IsProtocolSupported(protocol), protocol + " unavailable.");
         var provider = referenceCounted ? SslProvider.OPENSSL_REFCNT : SslProvider.OPENSSL;
@@ -1479,7 +1479,7 @@ public abstract class OpenSslEngineTest : IClassFixture<OpenSslEngineTest.Creden
                     server.SetEnabledProtocols([protocol]);
                     try
                     {
-                        await Handshake(param.Type(), param.Delegate(), client, server, TestContext.Current.CancellationToken);
+                        await Handshake(param.Type(), param.Delegate(), client, server, cancellationToken);
                     }
                     catch (AuthenticationException ex) when (ex.Message.Contains("unsupported protocol")
                         || ex.Message.Contains("no protocols available"))
