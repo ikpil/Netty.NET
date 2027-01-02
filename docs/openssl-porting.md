@@ -54,8 +54,8 @@ before marking a row complete. Each row counts once before parameter expansion.
 | OpenSSL client, JDK server | 9 | 2 | 0 | 5 | 16 |
 | Conscrypt interop, both directions | 0 | 0 | 0 | 29 | 29 |
 | OpenSslCertificateExceptionTest | 2 | 0 | 0 | 0 | 2 |
-| OpenSslRenegotiateTest | 0 | 1 | 0 | 0 | 1 |
-| Total | 47 | 17 | 0 | 40 | 104 |
+| OpenSslRenegotiateTest | 1 | 0 | 0 | 0 | 1 |
+| Total | 48 | 16 | 0 | 40 | 104 |
 
 Filter by disposition to plan work. 38 active tests remain.
 The original 11 implementation gaps are listed below.
