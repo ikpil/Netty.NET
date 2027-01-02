@@ -622,3 +622,12 @@ env io.netty.handler.ssl.openssl.backend=boringssl \
     production, and the successful wrap advances the ByteBuf indices.
     All four tests in 50-51 add a referenceCounted argument for the Java
     provider subclasses, so the exact name/arity inventory misses them.
+52. Port OpenSslEngineTest.java lines 721 and 727 from Netty PR 7945.
+    TestCorrectlyCalculateSpaceForAlert uses NewEngine and
+    TestCorrectlyCalculateSpaceForAlertJDKCompatabilityModeOff takes
+    both engines from NewHandler. After CloseOutbound, require overflow
+    at one byte, CLOSED on retry and exactly one encrypted record.
+    Both tests have the additional provider argument from checkpoint 50.
+    The two-argument inventory hit at Java line 733 points to the first
+    public test. The actual helper is CheckSpaceForAlert because xUnit1024
+    forbids overloading the test name.

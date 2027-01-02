@@ -1190,8 +1190,54 @@ public abstract class OpenSslEngineTest : IClassFixture<OpenSslEngineTest.Creden
         });
     }
 
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewProviderTestParams))]
+    public Task TestCorrectlyCalculateSpaceForAlert(SSLEngineTestParam param, bool referenceCounted)
+    {
+        return CheckSpaceForAlert(param, referenceCounted, true, TestContext.Current.CancellationToken);
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewProviderTestParams))]
+    public Task TestCorrectlyCalculateSpaceForAlertJDKCompatabilityModeOff(SSLEngineTestParam param, bool referenceCounted)
+    {
+        return CheckSpaceForAlert(param, referenceCounted, false, TestContext.Current.CancellationToken);
+    }
+
+    private static Task CheckSpaceForAlert(SSLEngineTestParam param, bool referenceCounted,
+        bool jdkCompatibilityMode, CancellationToken cancellationToken)
+    {
+        return WithClientEngine(param, referenceCounted, cancellationToken, client =>
+        {
+            // Closing the outbound side should produce an alert.
+            client.CloseOutbound();
+            var empty = AllocateBuffer(param.Type(), 0);
+            var dst = AllocateBuffer(param.Type(), client.GetSession().GetPacketBufferSize());
+            try
+            {
+                // One byte cannot hold an SSL record.
+                var result = client.Wrap(empty.ReadableMemory.Span, dst.AsMemory(0, 1));
+                Assert.Equal(Status.BUFFER_OVERFLOW, result.GetStatus());
+
+                // Restore the full limit and verify that the alert fills exactly one record.
+                dst.WriterIndex(result.BytesProduced());
+                result = client.Wrap(empty.ReadableMemory.Span, dst.AsMemory(dst.WriterIndex(), dst.WritableBytes()));
+                Assert.Equal(Status.CLOSED, result.GetStatus());
+                dst.WriterIndex(dst.WriterIndex() + result.BytesProduced());
+
+                int length = SslUtils.GetEncryptedPacketLength(new[] { dst.ReadableMemory }, 0);
+                Assert.Equal(length, dst.ReadableBytes());
+            }
+            finally
+            {
+                empty.Release();
+                dst.Release();
+            }
+        }, jdkCompatibilityMode);
+    }
+
     private static async Task WithClientEngine(SSLEngineTestParam param, bool referenceCounted,
-        CancellationToken cancellationToken, Action<ReferenceCountedOpenSslEngine> test)
+        CancellationToken cancellationToken, Action<ReferenceCountedOpenSslEngine> test, bool jdkCompatibilityMode = true)
     {
         Assert.SkipUnless(OpenSsl.IsAvailable(), "OpenSSL unavailable.");
         var provider = referenceCounted ? SslProvider.OPENSSL_REFCNT : SslProvider.OPENSSL;
@@ -1208,8 +1254,17 @@ public abstract class OpenSslEngineTest : IClassFixture<OpenSslEngineTest.Creden
                     .Protocols(param.Protocols())
                     .Ciphers(param.Ciphers())
                     .Build());
-            client = clientContext.NewEngine(UnpooledByteBufAllocator.Default);
-            server = serverContext.NewEngine(UnpooledByteBufAllocator.Default);
+            if (jdkCompatibilityMode)
+            {
+                client = clientContext.NewEngine(UnpooledByteBufAllocator.Default);
+                server = serverContext.NewEngine(UnpooledByteBufAllocator.Default);
+            }
+            else
+            {
+                client = clientContext.NewHandler(UnpooledByteBufAllocator.Default).OpenSslEngine();
+                server = serverContext.NewHandler(UnpooledByteBufAllocator.Default).OpenSslEngine();
+            }
+
             await Handshake(param.Type(), param.Delegate(), client, server, cancellationToken);
             test(client);
         }
