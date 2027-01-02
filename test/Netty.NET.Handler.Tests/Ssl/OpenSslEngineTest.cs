@@ -1463,6 +1463,130 @@ public abstract class OpenSslEngineTest : IClassFixture<OpenSslEngineTest.Creden
         }
     }
 
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewProviderTestParams))]
+    public async Task TestUnwrapFullRecordIntoBufferSizedForThePlaintext(SSLEngineTestParam param, bool referenceCounted)
+    {
+        var (client, server, clientContext, serverContext) = NewJdkCompatibilityModeEngines(param, referenceCounted);
+        ByteBuf enc = null;
+        ByteBuf plain = null;
+        try
+        {
+            await Handshake(param.Type(), param.Delegate(), client, server, TestContext.Current.CancellationToken);
+
+            byte[] data = new byte[MAX_PLAINTEXT_LENGTH];
+            Random.Shared.NextBytes(data);
+            enc = WrapFullRecord(param, client, data);
+            int recordLength = enc.ReadableBytes();
+
+            // The record includes cipher overhead, but only the plaintext needs to fit.
+            plain = AllocateBuffer(param.Type(), MAX_PLAINTEXT_LENGTH);
+            var result = UnwrapRecord(server, enc, plain);
+            Assert.Equal(Status.OK, result.GetStatus());
+            Assert.Equal(recordLength, result.BytesConsumed());
+            Assert.Equal(MAX_PLAINTEXT_LENGTH, result.BytesProduced());
+            Assert.Equal(0, enc.ReadableBytes());
+            Assert.Equal(MAX_PLAINTEXT_LENGTH, server.GetSession().GetApplicationBufferSize());
+            Assert.Equal(data, ByteBufUtil.GetBytes(plain));
+        }
+        finally
+        {
+            plain?.Release();
+            enc?.Release();
+            client.Release();
+            server.Release();
+            clientContext.Release();
+            serverContext.Release();
+        }
+    }
+
+    private static (ReferenceCountedOpenSslEngine, ReferenceCountedOpenSslEngine,
+        ReferenceCountedOpenSslContext, ReferenceCountedOpenSslContext) NewJdkCompatibilityModeEngines(
+        SSLEngineTestParam param, bool referenceCounted)
+    {
+        var (clientContext, serverContext) = NewContexts(param, referenceCounted);
+        ReferenceCountedOpenSslEngine client = null;
+        try
+        {
+            client = clientContext.NewEngine(UnpooledByteBufAllocator.Default);
+            var server = serverContext.NewEngine(UnpooledByteBufAllocator.Default);
+            return (client, server, clientContext, serverContext);
+        }
+        catch
+        {
+            client?.Release();
+            clientContext.Release();
+            serverContext.Release();
+            throw;
+        }
+    }
+
+    private static (ReferenceCountedOpenSslContext, ReferenceCountedOpenSslContext) NewContexts(
+        SSLEngineTestParam param, bool referenceCounted)
+    {
+        Assert.SkipUnless(OpenSsl.IsAvailable(), "OpenSSL unavailable.");
+        var provider = referenceCounted ? SslProvider.OPENSSL_REFCNT : SslProvider.OPENSSL;
+        var cert = SSLEngineTest.GetCachedCertificate();
+        var clientContext = OpenSslEngineTestParam.WrapContext(param, SslContextBuilder.ForClient()
+            .TrustManager(cert.GetCertificate())
+            .SslProvider(provider)
+            .Protocols(param.Protocols())
+            .Ciphers(param.Ciphers())
+            .EndpointIdentificationAlgorithm(null)
+            .Build());
+        try
+        {
+            var serverContext = OpenSslEngineTestParam.WrapContext(param,
+                SslContextBuilder.ForServer((AsymmetricAlgorithm)cert.GetKeyPair(), cert.GetCertificate())
+                    .SslProvider(provider)
+                    .Protocols(param.Protocols())
+                    .Ciphers(param.Ciphers())
+                    .Build());
+            return (clientContext, serverContext);
+        }
+        catch
+        {
+            clientContext.Release();
+            throw;
+        }
+    }
+
+    // Wrap a full plaintext fragment into one TLS record and return it ready to read.
+    private static ByteBuf WrapFullRecord(SSLEngineTestParam param, ReferenceCountedOpenSslEngine client, byte[] data)
+    {
+        var plain = AllocateBuffer(param.Type(), data.Length);
+        ByteBuf enc = null;
+        try
+        {
+            plain.WriteBytes(data);
+            enc = AllocateBuffer(param.Type(), client.GetSession().GetPacketBufferSize());
+            var result = client.Wrap(plain.ReadableMemory.Span, enc.AsMemory(0, enc.Capacity()));
+            Assert.Equal(Status.OK, result.GetStatus());
+            Assert.Equal(data.Length, result.BytesConsumed());
+            enc.WriterIndex(result.BytesProduced());
+            Assert.True(enc.ReadableBytes() - SslUtils.SSL_RECORD_HEADER_LENGTH > MAX_PLAINTEXT_LENGTH);
+            return enc;
+        }
+        catch
+        {
+            enc?.Release();
+            throw;
+        }
+        finally
+        {
+            plain.Release();
+        }
+    }
+
+    private static EngineResult UnwrapRecord(ReferenceCountedOpenSslEngine server, ByteBuf enc, ByteBuf plain)
+    {
+        var result = server.Unwrap(enc.AsMemory(enc.ReaderIndex(), enc.ReadableBytes()),
+            plain.AsMemory(plain.WriterIndex(), plain.WritableBytes()).Span);
+        enc.SkipBytes(result.BytesConsumed());
+        plain.WriterIndex(plain.WriterIndex() + result.BytesProduced());
+        return result;
+    }
+
     private static async Task WithClientEngine(SSLEngineTestParam param, bool referenceCounted,
         CancellationToken cancellationToken, Action<ReferenceCountedOpenSslEngine> test, bool jdkCompatibilityMode = true)
     {

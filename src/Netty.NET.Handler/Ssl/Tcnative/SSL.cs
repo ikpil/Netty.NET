@@ -46,6 +46,10 @@ namespace Netty.NET.Handler.Ssl.Tcnative;
 
 internal static class SSL
 {
+    // BoringSSL excludes compression from SSL3_RT_MAX_ENCRYPTED_LENGTH.
+    internal static readonly int SSL_MAX_ENCRYPTED_LENGTH =
+        SslHandler.MAX_PLAINTEXT_LENGTH + (LibCrypto.BoringSsl ? 0 : 1024) + 256 + 64;
+
     internal const int SSL_PROTOCOL_NONE = 0;
     internal const int SSL_PROTOCOL_SSLV2 = 1 << 0;
     internal const int SSL_PROTOCOL_SSLV3 = 1 << 1;

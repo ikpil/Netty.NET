@@ -655,3 +655,10 @@ env io.netty.handler.ssl.openssl.backend=boringssl \
     Enable SSL_MODE_ENABLE_PARTIAL_WRITE outside JDK compatibility mode
     and attempt each source once per Wrap. SSL.GetMode and SetMode use
     SSL_ctrl on OpenSSL and the exported mode functions on BoringSSL.
+56. OpenSslEngineTest.java:1112 TestUnwrapFullRecordIntoBufferSizedForThePlaintext
+    uses both native providers with the extra argument from checkpoint 50.
+    WrapFullRecord checks that cipher overhead extends the payload beyond
+    16 KiB. Unwrap must consume the whole record, preserve the original
+    session application buffer size and recover every plaintext byte.
+    GetPacketBufferSize follows tcnative sslMaxEncryptedLength. BoringSSL
+    excludes the 1024-byte compression allowance from SSL3_RT_MAX_COMPRESSED_LENGTH.

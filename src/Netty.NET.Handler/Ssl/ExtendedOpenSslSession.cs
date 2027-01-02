@@ -258,8 +258,7 @@ internal sealed class ExtendedOpenSslSession : IOpenSslSession
 
     internal int GetPacketBufferSize()
     {
-        // SSL3_RT_MAX_ENCRYPTED_LENGTH includes compression, padding and digest overhead.
-        return SslHandler.MAX_PLAINTEXT_LENGTH + 1024 + 256 + 64;
+        return SSL.SSL_MAX_ENCRYPTED_LENGTH;
     }
 
     internal int GetApplicationBufferSize()
