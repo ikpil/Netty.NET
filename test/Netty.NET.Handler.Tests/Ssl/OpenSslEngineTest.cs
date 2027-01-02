@@ -1955,6 +1955,226 @@ public abstract class OpenSslEngineTest : IClassFixture<OpenSslEngineTest.Creden
         }
     }
 
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewProviderTestParams))]
+    public Task TestSessionCache(SSLEngineTestParam param, bool referenceCounted)
+    {
+        var token = TestContext.Current.CancellationToken;
+        return WithSessionContexts(param, referenceCounted, async (client, server) =>
+        {
+            await DoHandshakeVerifyReusedAndClose(param, client, server, token, "a.netty.io", 9999, false);
+            await DoHandshakeVerifyReusedAndClose(param, client, server, token, "a.netty.io", 9999, true);
+            await DoHandshakeVerifyReusedAndClose(param, client, server, token, "b.netty.io", 9999, false);
+            InvalidateSessionsAndAssert(server.SessionContext());
+            InvalidateSessionsAndAssert(client.SessionContext());
+            AssertSessionContext(client.SessionContext());
+            AssertSessionContext(server.SessionContext());
+        });
+    }
+
+    private static async Task WithSessionContexts(SSLEngineTestParam param, bool referenceCounted,
+        Func<ReferenceCountedOpenSslContext, ReferenceCountedOpenSslContext, Task> test,
+        int timeout = 0, int clientCacheSize = 0)
+    {
+        Assert.SkipUnless(OpenSsl.IsSessionCacheSupported(), "Requires session cache support.");
+        var provider = referenceCounted ? SslProvider.OPENSSL_REFCNT : SslProvider.OPENSSL;
+        var cert = SSLEngineTest.GetCachedCertificate();
+        var client = OpenSslEngineTestParam.WrapContext(param, SslContextBuilder.ForClient()
+            .TrustManager(InsecureTrustManagerFactory.INSTANCE).SslProvider(provider)
+            .Protocols(param.Protocols()).Ciphers(param.Ciphers())
+            .SessionTimeout(timeout).SessionCacheSize(clientCacheSize).Build());
+        ReferenceCountedOpenSslContext server = null;
+        try
+        {
+            server = OpenSslEngineTestParam.WrapContext(param,
+                SslContextBuilder.ForServer((AsymmetricAlgorithm)cert.GetKeyPair(), cert.GetCertificate())
+                    .SslProvider(provider).Protocols(param.Protocols()).Ciphers(param.Ciphers())
+                    .SessionTimeout(timeout).Build());
+            await test(client, server);
+        }
+        finally
+        {
+            client.Release();
+            server?.Release();
+        }
+    }
+
+    private static void AssertSessionContext(OpenSslSessionContext context)
+    {
+        Assert.True(context.IsSessionCacheEnabled());
+        if (context.GetIds().Count > 0)
+        {
+            context.SetSessionCacheEnabled(false);
+            Assert.Empty(context.GetIds());
+            Assert.False(context.IsSessionCacheEnabled());
+        }
+    }
+
+    private static void InvalidateSessionsAndAssert(OpenSslSessionContext context)
+    {
+        foreach (var id in context.GetIds())
+        {
+            var session = context.GetSession(id.CloneBytes());
+            if (session != null)
+            {
+                session.Invalidate();
+                Assert.False(session.IsValid());
+                Assert.Null(context.GetSession(id.CloneBytes()));
+            }
+        }
+    }
+
+    private static async Task DoHandshakeVerifyReusedAndClose(SSLEngineTestParam param,
+        ReferenceCountedOpenSslContext clientContext, ReferenceCountedOpenSslContext serverContext,
+        CancellationToken token, string host, int port, bool reuse)
+    {
+        var client = clientContext.NewEngine(UnpooledByteBufAllocator.Default, host, port);
+        ReferenceCountedOpenSslEngine server = null;
+        try
+        {
+            server = serverContext.NewEngine(UnpooledByteBufAllocator.Default);
+            await Handshake(param.Type(), param.Delegate(), client, server, token);
+            int clientSessions = clientContext.SessionContext().GetIds().Count;
+            int serverSessions = serverContext.SessionContext().GetIds().Count;
+            bool clientSessionReused = false;
+            if (param.Combo() == SSLEngineTest.ProtocolCipherCombo.Tlsv13())
+            {
+                var packet = AllocateBuffer(param.Type(), 32 * 1024);
+                var app = AllocateBuffer(param.Type(), 32 * 1024);
+                try
+                {
+                    do
+                    {
+                        Transfer(server, client);
+                        Transfer(client, server);
+                        clientSessionReused = client.IsSessionReused();
+                    } while (reuse ? !clientSessionReused || !server.IsSessionReused()
+                        : clientContext.SessionContext().GetIds().Count < clientSessions ||
+                          serverContext.SessionContext().GetIds().Count < serverSessions);
+                }
+                finally
+                {
+                    packet.Release();
+                    app.Release();
+                }
+
+                void Transfer(ReferenceCountedOpenSslEngine sender, ReferenceCountedOpenSslEngine receiver)
+                {
+                    var output = packet.AsMemory(0, 32 * 1024);
+                    var plain = app.AsMemory(0, 32 * 1024);
+                    var input = plain[..4];
+                    int written = 0;
+                    EngineResult result;
+                    do
+                    {
+                        token.ThrowIfCancellationRequested();
+                        result = sender.Wrap(input.Span, output[written..]);
+                        input = input[result.BytesConsumed()..];
+                        written += result.BytesProduced();
+                    } while (!input.IsEmpty || result.BytesProduced() > 0);
+
+                    input = output[..written];
+                    do
+                    {
+                        token.ThrowIfCancellationRequested();
+                        result = receiver.Unwrap(input, plain.Span);
+                        input = input[result.BytesConsumed()..];
+                        plain = plain[result.BytesProduced()..];
+                    } while (!input.IsEmpty || result.BytesProduced() > 0);
+                }
+            }
+
+            Assert.Equal(reuse, client.IsSessionReused());
+            Assert.Equal(reuse, server.IsSessionReused());
+            if (reuse)
+            {
+                if (clientSessionReused)
+                {
+                    Assert.Equal(true, client.GetSession().GetValue("key"));
+                    Assert.True(client.GetSession().GetLastAccessedTime() > client.GetSession().GetCreationTime());
+                }
+            }
+            else
+            {
+                // Session times have millisecond precision.
+                long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+                do
+                {
+                    await Task.Delay(1, token);
+                } while (DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() == now);
+
+                client.GetSession().PutValue("key", true);
+            }
+
+            CloseOutboundAndInbound(param.Type(), client, server, token);
+        }
+        finally
+        {
+            client.Release();
+            server?.Release();
+        }
+    }
+
+    private static void CloseOutboundAndInbound(BufferType type, ReferenceCountedOpenSslEngine client,
+        ReferenceCountedOpenSslEngine server, CancellationToken token)
+    {
+        Assert.False(client.IsInboundDone());
+        Assert.False(client.IsOutboundDone());
+        Assert.False(server.IsInboundDone());
+        Assert.False(server.IsOutboundDone());
+        Close(client, server);
+        Close(server, client);
+        client.CloseInbound();
+        server.CloseInbound();
+
+        void Close(ReferenceCountedOpenSslEngine sender, ReferenceCountedOpenSslEngine receiver)
+        {
+            int packetSize = sender.GetSession().GetPacketBufferSize() * 4;
+            int appSize = receiver.GetSession().GetApplicationBufferSize() * 4;
+            var packet = AllocateBuffer(type, packetSize);
+            var app = AllocateBuffer(type, appSize);
+            try
+            {
+                var output = packet.AsMemory(0, packetSize);
+                int written = 0;
+                sender.CloseOutbound();
+                for (;;)
+                {
+                    token.ThrowIfCancellationRequested();
+                    var result = sender.Wrap([], output[written..]);
+                    written += result.BytesProduced();
+                    if (result.GetStatus() == Status.CLOSED && result.BytesProduced() == 0)
+                    {
+                        break;
+                    }
+
+                    Assert.True(written < output.Length);
+                }
+
+                var input = output[..written];
+                var plain = app.AsMemory(0, appSize);
+                for (;;)
+                {
+                    token.ThrowIfCancellationRequested();
+                    var result = receiver.Unwrap(input, plain.Span);
+                    input = input[result.BytesConsumed()..];
+                    plain = plain[result.BytesProduced()..];
+                    if (result.GetStatus() == Status.CLOSED && result.BytesProduced() == 0)
+                    {
+                        break;
+                    }
+
+                    Assert.False(plain.IsEmpty);
+                }
+            }
+            finally
+            {
+                packet.Release();
+                app.Release();
+            }
+        }
+    }
+
     [Fact(Timeout = 30000)]
     public async Task LeakedEngineIsReclaimedWhileContextAlive()
     {

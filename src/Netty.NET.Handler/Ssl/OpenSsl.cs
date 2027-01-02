@@ -342,6 +342,11 @@ public static class OpenSsl
         return Version() >= 0x10002000;
     }
 
+    internal static bool IsSessionCacheSupported()
+    {
+        return Version() >= 0x10100000;
+    }
+
     public static int Version()
     {
         return IsAvailable() ? SSL.Version() : -1;
