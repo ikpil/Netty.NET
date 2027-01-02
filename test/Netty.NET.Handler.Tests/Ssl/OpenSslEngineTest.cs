@@ -1292,6 +1292,213 @@ public abstract class OpenSslEngineTest : IClassFixture<OpenSslEngineTest.Creden
         }
     }
 
+    private sealed class DirectBytesCountingAllocator : AbstractByteBufAllocator
+    {
+        internal long DirectBytes;
+
+        public override bool IsDirectBufferPooled()
+        {
+            return false;
+        }
+
+        protected override ByteBuf NewHeapBuffer(int initialCapacity, int maxCapacity)
+        {
+            return UnpooledByteBufAllocator.Default.HeapBuffer(initialCapacity, maxCapacity);
+        }
+
+        protected override ByteBuf NewDirectBuffer(int initialCapacity, int maxCapacity)
+        {
+            DirectBytes += initialCapacity;
+            return UnpooledByteBufAllocator.Default.DirectBuffer(initialCapacity, maxCapacity);
+        }
+    }
+
+    private static async Task WithUnwrapEngines(SSLEngineTestParam param, bool referenceCounted, CancellationToken token,
+        Action<ReferenceCountedOpenSslEngine, ReferenceCountedOpenSslEngine, DirectBytesCountingAllocator> test,
+        bool clientHandler = false, bool serverHandler = true)
+    {
+        var (clientContext, serverContext) = NewContexts(param, referenceCounted);
+        var alloc = new DirectBytesCountingAllocator();
+        ReferenceCountedOpenSslEngine client = null;
+        ReferenceCountedOpenSslEngine server = null;
+        try
+        {
+            client = clientHandler ? clientContext.NewHandler(UnpooledByteBufAllocator.Default).OpenSslEngine()
+                : clientContext.NewEngine(UnpooledByteBufAllocator.Default);
+            server = serverHandler ? serverContext.NewHandler(alloc).OpenSslEngine() : serverContext.NewEngine(alloc);
+            await Handshake(param.Type(), param.Delegate(), client, server, token);
+            test(client, server, alloc);
+        }
+        finally
+        {
+            client?.Release();
+            server?.Release();
+            clientContext.Release();
+            serverContext.Release();
+        }
+    }
+
+    private static Memory<byte> WrapIntoHeapBuffer(ReferenceCountedOpenSslEngine client, byte[] data, int recordLength)
+    {
+        int maxOverhead = client.GetSession().GetPacketBufferSize() - MAX_PLAINTEXT_LENGTH;
+        var enc = new byte[data.Length / recordLength * (recordLength + maxOverhead)];
+        int written = 0;
+        for (int offset = 0; offset < data.Length; offset += recordLength)
+        {
+            var result = client.Wrap(data.AsSpan(offset, recordLength), enc.AsMemory(written));
+            Assert.Equal(Status.OK, result.GetStatus());
+            Assert.Equal(recordLength, result.BytesConsumed());
+            written += result.BytesProduced();
+        }
+
+        return enc.AsMemory(0, written);
+    }
+
+    private static void AssertUnwrap(EngineResult result, Status status, int consumed, int produced)
+    {
+        Assert.Equal(status, result.GetStatus());
+        Assert.Equal(consumed, result.BytesConsumed());
+        Assert.Equal(produced, result.BytesProduced());
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewProviderTestParams))]
+    public Task TestUnwrapHeapBufferIntoSmallerBufferCopiesEachRecordOnce(SSLEngineTestParam param, bool referenceCounted)
+    {
+        return WithUnwrapEngines(param, referenceCounted, TestContext.Current.CancellationToken, (client, server, alloc) =>
+        {
+            byte[] data = new byte[4 * MAX_PLAINTEXT_LENGTH];
+            Random.Shared.NextBytes(data);
+            var enc = WrapIntoHeapBuffer(client, data, MAX_PLAINTEXT_LENGTH);
+            var plain = Unpooled.DirectBuffer(MAX_PLAINTEXT_LENGTH);
+            try
+            {
+                var received = new byte[data.Length];
+                alloc.DirectBytes = 0;
+                int calls = 0;
+                while (!enc.IsEmpty)
+                {
+                    var dst = plain.AsMemory(0, MAX_PLAINTEXT_LENGTH);
+                    var result = server.Unwrap(enc, dst.Span);
+                    Assert.Equal(Status.OK, result.GetStatus());
+                    Assert.Equal(MAX_PLAINTEXT_LENGTH, result.BytesProduced());
+                    dst.Span.CopyTo(received.AsSpan(calls * MAX_PLAINTEXT_LENGTH));
+                    enc = enc[result.BytesConsumed()..];
+                    calls++;
+                }
+
+                Assert.Equal(data, received);
+                Assert.True(alloc.DirectBytes <= (long)calls * server.MaxEncryptedPacketLength());
+            }
+            finally
+            {
+                plain.Release();
+            }
+        });
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewProviderTestParams))]
+    public Task TestUnwrapEmptySourceDrainsPendingPlaintext(SSLEngineTestParam param, bool referenceCounted)
+    {
+        return WithUnwrapEngines(param, referenceCounted, TestContext.Current.CancellationToken, (client, server, alloc) =>
+        {
+            byte[] data = new byte[MAX_PLAINTEXT_LENGTH];
+            int chunk = (data.Length - 200) / 2;
+            Random.Shared.NextBytes(data);
+            var encrypted = WrapFullRecord(param, client, data);
+            var plain = AllocateBuffer(param.Type(), chunk);
+            var empty = AllocateBuffer(param.Type(), 0);
+            try
+            {
+                var enc = encrypted.AsMemory(encrypted.ReaderIndex(), encrypted.ReadableBytes());
+                var received = new byte[data.Length];
+                var dst = plain.AsMemory(0, chunk);
+                var result = server.Unwrap(enc, dst.Span);
+                AssertUnwrap(result, Status.BUFFER_OVERFLOW, enc.Length, chunk);
+                enc = enc[result.BytesConsumed()..];
+                Assert.True(enc.IsEmpty);
+                dst.Span.CopyTo(received);
+
+                AssertUnwrap(server.Unwrap(enc, dst.Span), Status.BUFFER_OVERFLOW, 0, chunk);
+                dst.Span.CopyTo(received.AsSpan(chunk));
+                result = server.Unwrap([empty.AsMemory(0, 0), enc], 0, 2, [dst], 0, 1);
+                AssertUnwrap(result, Status.OK, 0, data.Length - 2 * chunk);
+                dst.Span[..result.BytesProduced()].CopyTo(received.AsSpan(2 * chunk));
+                Assert.Equal(data, received);
+                AssertUnwrap(server.Unwrap(enc, dst.Span), Status.BUFFER_UNDERFLOW, 0, 0);
+            }
+            finally
+            {
+                empty.Release();
+                encrypted.Release();
+                plain.Release();
+            }
+        });
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewProviderTestParams))]
+    public Task TestUnwrapHeapBuffersCopiedInPartsInOrder(SSLEngineTestParam param, bool referenceCounted)
+    {
+        return WithUnwrapEngines(param, referenceCounted, TestContext.Current.CancellationToken, (client, server, alloc) =>
+        {
+            byte[] data = new byte[4 * MAX_PLAINTEXT_LENGTH];
+            Random.Shared.NextBytes(data);
+            var enc = WrapIntoHeapBuffer(client, data, 256);
+            var first = enc[..^512];
+            Assert.True(first.Length > data.Length + data.Length / MAX_PLAINTEXT_LENGTH * server.MaxWrapOverhead());
+            var plain = Unpooled.DirectBuffer(data.Length);
+            try
+            {
+                var dst = plain.AsMemory(0, data.Length);
+                var result = server.Unwrap([first, enc[^512..]], 0, 2, [dst], 0, 1);
+                AssertUnwrap(result, Status.OK, enc.Length, data.Length);
+                Assert.True(data.AsSpan().SequenceEqual(dst.Span));
+            }
+            finally
+            {
+                plain.Release();
+            }
+        });
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewProviderTestParams))]
+    public Task TestUnwrapHeapBufferIntoBufferThatBufferedPlaintextFillsCopiesNothing(SSLEngineTestParam param, bool referenceCounted)
+    {
+        return WithUnwrapEngines(param, referenceCounted, TestContext.Current.CancellationToken, (client, server, alloc) =>
+        {
+            byte[] data = new byte[2 * MAX_PLAINTEXT_LENGTH];
+            Random.Shared.NextBytes(data);
+            var enc = WrapIntoHeapBuffer(client, data, MAX_PLAINTEXT_LENGTH);
+            int firstLength = SslUtils.GetEncryptedPacketLength(new ReadOnlyMemory<byte>[] { enc }, 0);
+            var received = new byte[data.Length];
+            var plain = Unpooled.DirectBuffer(MAX_PLAINTEXT_LENGTH);
+            try
+            {
+                var dst = plain.AsMemory(0, MAX_PLAINTEXT_LENGTH).Span;
+                int half = dst.Length / 2;
+                AssertUnwrap(server.Unwrap(enc, dst[..half]), Status.BUFFER_OVERFLOW, firstLength, half);
+                dst[..half].CopyTo(received);
+                enc = enc[firstLength..];
+
+                alloc.DirectBytes = 0;
+                AssertUnwrap(server.Unwrap(enc, dst[..half]), Status.OK, 0, half);
+                Assert.Equal(0, alloc.DirectBytes);
+                dst[..half].CopyTo(received.AsSpan(half));
+
+                AssertUnwrap(server.Unwrap(enc, dst), Status.OK, enc.Length, MAX_PLAINTEXT_LENGTH);
+                dst.CopyTo(received.AsSpan(MAX_PLAINTEXT_LENGTH));
+                Assert.Equal(data, received);
+            }
+            finally
+            {
+                plain.Release();
+            }
+        });
+    }
+
     [Fact(Timeout = 30000)]
     public async Task LeakedEngineIsReclaimedWhileContextAlive()
     {
