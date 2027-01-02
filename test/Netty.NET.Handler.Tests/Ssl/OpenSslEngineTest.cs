@@ -1973,6 +1973,19 @@ public abstract class OpenSslEngineTest : IClassFixture<OpenSslEngineTest.Creden
     }
 
     [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewProviderTestParams))]
+    public Task TestSessionCacheSize(SSLEngineTestParam param, bool referenceCounted)
+    {
+        var token = TestContext.Current.CancellationToken;
+        return WithSessionContexts(param, referenceCounted, async (client, server) =>
+        {
+            await DoHandshakeVerifyReusedAndClose(param, client, server, token, "a.netty.io", 9999, false);
+            await DoHandshakeVerifyReusedAndClose(param, client, server, token, "b.netty.io", 9999, false);
+            await DoHandshakeVerifyReusedAndClose(param, client, server, token, "b.netty.io", 9999, true);
+        }, clientCacheSize: 1);
+    }
+
+    [Theory(Timeout = 30000)]
     [InlineData(false)]
     [InlineData(true)]
     public async Task TestSessionCacheTimeout(bool referenceCounted)
