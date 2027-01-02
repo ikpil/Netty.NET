@@ -33,6 +33,7 @@ using Netty.NET.Common;
 using Netty.NET.Common.Concurrent;
 using Netty.NET.Common.Internal;
 using Netty.NET.Handler.Ssl;
+using Netty.NET.Handler.Ssl.Tcnative;
 using Netty.NET.Handler.Ssl.Util;
 using Netty.NET.PkiTesting;
 using Netty.NET.Transport.Bootstrapping;
@@ -1759,6 +1760,8 @@ public abstract class SSLEngineTest : IAsyncLifetime
         return address;
     }
 
+    private bool _checkInitialSession;
+
     private async Task SetupServer(BufferType type, bool @delegate)
     {
         serverConnectedChannel = null;
@@ -1788,6 +1791,11 @@ public abstract class SSLEngineTest : IAsyncLifetime
             IChannelPipeline p = ch.Pipeline();
 
             SslHandler sslHandler = test.serverSslCtx.NewHandler(ch.Alloc());
+            if (test._checkInitialSession)
+            {
+                sslHandler.OpenSslEngine()?.GetSession().PutValue("key", true);
+            }
+
             test.serverSslHandshakeFuture = sslHandler.HandshakeTask();
             p.AddLast(sslHandler);
             p.AddLast(new MessageDelegatorChannelHandler(test.serverReceiver, test.serverLatch));
@@ -1851,6 +1859,11 @@ public abstract class SSLEngineTest : IAsyncLifetime
 
             SslHandler sslHandler = host != null ? test.clientSslCtx.NewHandler(alloc, host, port) :
                     test.clientSslCtx.NewHandler(alloc);
+            if (test._checkInitialSession)
+            {
+                sslHandler.OpenSslEngine()?.GetSession().PutValue("key", true);
+            }
+
             test.clientSslHandshakeFuture = sslHandler.HandshakeTask();
 
             p.AddLast(sslHandler);
@@ -4277,10 +4290,39 @@ public abstract class SSLEngineTest : IAsyncLifetime
         return TestSessionLocalWhenNonMutual(param, false);
     }
 
+    private static SslStreamCertificateContext NewKeyManagerFactory(X509Bundle ssc, SslProvider provider)
+    {
+        if (provider == SslProvider.JDK)
+        {
+            return NewKeyManagerFactory(ssc);
+        }
+
+        return SslStreamCertificateContext.Create(ssc.GetCertificate().CopyWithPrivateKey((RSA)ssc.GetKeyPair()), null, true);
+    }
+
     private static SslStreamCertificateContext NewKeyManagerFactory(X509Bundle ssc)
     {
         return SslContext.BuildKeyManagerFactory(
             new[] { ssc.GetCertificate() }, null, (AsymmetricAlgorithm) ssc.GetKeyPair(), null, null, null);
+    }
+
+    private static X509Certificate LocalCertificate(SslHandler handler)
+    {
+        if (handler.OpenSslEngine() is not { } engine)
+        {
+            return handler.Engine().LocalCertificate;
+        }
+
+        var session = engine.GetSession();
+        var chain = session.GetLocalCertificates();
+        if (chain == null)
+        {
+            Assert.Null(session.GetLocalPrincipal());
+            return null;
+        }
+
+        Assert.NotNull(session.GetLocalPrincipal());
+        return Assert.Single(chain);
     }
 
     private async Task TestSessionLocalWhenNonMutual(SSLEngineTestParam param, bool useKeyManager)
@@ -4298,7 +4340,7 @@ public abstract class SSLEngineTest : IAsyncLifetime
 
         if (useKeyManager)
         {
-            clientBuilder.KeyManager(NewKeyManagerFactory(ssc));
+            clientBuilder.KeyManager(NewKeyManagerFactory(ssc, SslClientProvider()));
         }
         else
         {
@@ -4312,7 +4354,7 @@ public abstract class SSLEngineTest : IAsyncLifetime
 
         if (useKeyManager)
         {
-            serverBuilder = SslContextBuilder.ForServer(NewKeyManagerFactory(ssc));
+            serverBuilder = SslContextBuilder.ForServer(NewKeyManagerFactory(ssc, SslServerProvider()));
         }
         else
         {
@@ -4332,9 +4374,17 @@ public abstract class SSLEngineTest : IAsyncLifetime
         IChannel client = await clientSslHandshakeFuture.WaitAsync(cancellationToken);
         IChannel server = await serverSslHandshakeFuture.WaitAsync(cancellationToken);
 
-        Assert.Null(client.Pipeline().Get<SslHandler>().Engine().LocalCertificate);
-        X509Certificate serverCertificate = server.Pipeline().Get<SslHandler>().Engine().LocalCertificate;
+        SslHandler clientHandler = client.Pipeline().Get<SslHandler>();
+        SslHandler serverHandler = server.Pipeline().Get<SslHandler>();
+        Assert.Null(LocalCertificate(clientHandler));
+        using var nativeCertificate = serverHandler.OpenSslEngine()?.GetSession().GetLocalCertificates()?[0];
+        X509Certificate serverCertificate = nativeCertificate ?? serverHandler.Engine()?.LocalCertificate;
         Assert.NotNull(serverCertificate);
+        if (serverHandler.OpenSslEngine() is { } serverEngine)
+        {
+            Assert.NotNull(serverEngine.GetSession().GetLocalPrincipal());
+        }
+
         Assert.Equal(ssc.GetCertificate().Subject, serverCertificate.Subject);
     }
 
@@ -4589,19 +4639,127 @@ public abstract class SSLEngineTest : IAsyncLifetime
         return TestSessionAfterHandshake0(param, true, true, TestContext.Current.CancellationToken);
     }
 
+    private static void CheckInteropSession(SslHandler client, SslHandler server, SSLEngineTestParam param,
+        bool mutualAuth, ConcurrentQueue<object> trustChecks, X509Certificate2 cert)
+    {
+        string cipher = CheckSession(client, true);
+        Assert.Equal(cipher, CheckSession(server, mutualAuth));
+        if (!OperatingSystem.IsWindows() && !OperatingSystem.IsAndroid())
+        {
+            Assert.Equal(param.Combo().cipher, cipher);
+        }
+
+        CheckIdentity(server, client, true);
+        CheckIdentity(client, server, mutualAuth);
+
+        string CheckSession(SslHandler handler, bool verified)
+        {
+            if (handler.OpenSslEngine() == null)
+            {
+                var stream = handler.Engine();
+                Assert.Equal(param.Combo().protocol, ProtocolName(stream.SslProtocol));
+                Assert.Equal(verified, trustChecks.Contains(stream));
+                return stream.NegotiatedCipherSuite.ToString();
+            }
+
+            var session = handler.OpenSslEngine().GetSession();
+            Assert.Equal(verified, trustChecks.Contains(session));
+            Assert.Null(session.GetValue("key"));
+            session.RemoveValue("key");
+            Assert.Null(session.GetPeerHost());
+            Assert.Equal(-1, session.GetPeerPort());
+            Assert.True(session.GetCreationTime() > 0);
+            Assert.Equal(session.GetCreationTime(), session.GetLastAccessedTime());
+            Assert.Equal(param.Combo().protocol, session.GetProtocol());
+            Assert.NotNull(session.GetId());
+            Assert.True(session.GetApplicationBufferSize() > 0);
+            Assert.True(session.GetPacketBufferSize() > 0);
+            Assert.NotNull(session.GetSessionContext());
+            if (verified)
+            {
+                Assert.Single(session.GetValueNames());
+                Assert.Equal(true, session.GetValue("handshake"));
+                session.RemoveValue("handshake");
+            }
+
+            Assert.Empty(session.GetValueNames());
+            var value = new object();
+            session.PutValue("test", value);
+            Assert.Equal("test", Assert.Single(session.GetValueNames()));
+            Assert.Same(value, session.GetValue("test"));
+            session.RemoveValue("test");
+            Assert.Empty(session.GetValueNames());
+            return session.GetCipherSuite();
+        }
+
+        void CheckIdentity(SslHandler local, SslHandler remote, bool present)
+        {
+            var certificate = LocalCertificate(local);
+            var peers = remote.PeerCertificates();
+            try
+            {
+                if (!present)
+                {
+                    Assert.Null(certificate);
+                    Assert.Null(peers);
+                    if (remote.OpenSslEngine() is { } engine)
+                    {
+                        Assert.Throws<SslPeerUnverifiedException>(() => engine.GetSession().GetPeerPrincipal());
+                    }
+                    else
+                    {
+                        Assert.Null(remote.Engine().RemoteCertificate);
+                    }
+
+                    return;
+                }
+
+                Assert.NotNull(certificate);
+                Assert.Equal(cert.RawData, certificate.GetRawCertData());
+                Assert.Equal(cert.RawData, Assert.Single(peers).RawData);
+                if (remote.OpenSslEngine() is { } native)
+                {
+                    Assert.Equal(cert.SubjectName.RawData, native.GetSession().GetPeerPrincipal().RawData);
+                    using var legacy = Assert.Single(native.GetSession().GetPeerCertificateChain());
+                    Assert.Equal(cert.RawData, legacy.GetRawCertData());
+                }
+                else
+                {
+                    Assert.Equal(cert.RawData, remote.Engine().RemoteCertificate.GetRawCertData());
+                    Assert.Equal(certificate.Subject, remote.Engine().RemoteCertificate.Subject);
+                }
+            }
+            finally
+            {
+                if (local.OpenSslEngine() != null)
+                {
+                    certificate?.Dispose();
+                }
+
+                if (remote.OpenSslEngine() != null && peers != null)
+                {
+                    foreach (var peer in peers)
+                    {
+                        peer.Dispose();
+                    }
+                }
+            }
+        }
+    }
+
     // SslStream exposes the negotiated connection and certificates, but no JSSE session values or metadata.
     private async Task TestSessionAfterHandshake0(SSLEngineTestParam param, bool useKeyManagerFactory,
         bool mutualAuth, CancellationToken cancellationToken)
     {
         X509Bundle ssc = GetCachedCertificate();
-        SslStreamCertificateContext kmf = useKeyManagerFactory ? NewKeyManagerFactory(ssc) : null;
+        SslStreamCertificateContext kmf = useKeyManagerFactory ? NewKeyManagerFactory(ssc, SslServerProvider()) : null;
         SslContextBuilder clientContextBuilder = SslContextBuilder.ForClient();
 
         if (mutualAuth)
         {
             if (kmf != null)
             {
-                clientContextBuilder.KeyManager(kmf);
+                clientContextBuilder.KeyManager(SslClientProvider() == SslServerProvider() ? kmf : NewKeyManagerFactory(ssc, SslClientProvider()));
             }
             else
             {
@@ -4609,9 +4767,18 @@ public abstract class SSLEngineTest : IAsyncLifetime
             }
         }
 
+        _checkInitialSession = true;
         ConcurrentQueue<object> trustChecks = new ConcurrentQueue<object>();
         RemoteCertificateValidationCallback tmf = (sender, _, _, _) =>
         {
+            if (sender is SSL.Connection ssl)
+            {
+                var session = ssl.ExtendedSession.Engine.GetHandshakeSession();
+                Assert.Empty(session.GetValueNames());
+                session.PutValue("handshake", true);
+                sender = session;
+            }
+
             trustChecks.Enqueue(sender);
             return true;
         };
@@ -4646,6 +4813,12 @@ public abstract class SSLEngineTest : IAsyncLifetime
         IChannel server = await serverSslHandshakeFuture.WaitAsync(cancellationToken);
         SslHandler clientHandler = client.Pipeline().Get<SslHandler>();
         SslHandler serverHandler = server.Pipeline().Get<SslHandler>();
+        if (clientHandler.OpenSslEngine() != null || serverHandler.OpenSslEngine() != null)
+        {
+            CheckInteropSession(clientHandler, serverHandler, param, mutualAuth, trustChecks, ssc.GetCertificate());
+            return;
+        }
+
         SslStream clientSession = clientHandler.Engine();
         SslStream serverSession = serverHandler.Engine();
 

@@ -2229,6 +2229,24 @@ public abstract class OpenSslEngineTest : IClassFixture<OpenSslEngineTest.Creden
             fixture => fixture.TestRSASSAPSS(param), TestContext.Current.CancellationToken);
     }
 
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewProviderTestParams))]
+    public Task TestSessionLocalWhenNonMutualWithKeyManager(SSLEngineTestParam param, bool referenceCounted)
+    {
+        var provider = referenceCounted ? SslProvider.OPENSSL_REFCNT : SslProvider.OPENSSL;
+        return OpenSslJdkSslEngineInteroptTest.RunTest(provider, provider,
+            fixture => fixture.TestSessionLocalWhenNonMutualWithKeyManager(param), TestContext.Current.CancellationToken);
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewProviderTestParams))]
+    public Task TestSessionLocalWhenNonMutualWithoutKeyManager(SSLEngineTestParam param, bool referenceCounted)
+    {
+        var provider = referenceCounted ? SslProvider.OPENSSL_REFCNT : SslProvider.OPENSSL;
+        return OpenSslJdkSslEngineInteroptTest.RunTest(provider, provider,
+            fixture => fixture.TestSessionLocalWhenNonMutualWithoutKeyManager(param), TestContext.Current.CancellationToken);
+    }
+
     public static TheoryData<SSLEngineTestParam> NewTestParams()
     {
         var combinations = new List<OpenSslEngineTestParam>();

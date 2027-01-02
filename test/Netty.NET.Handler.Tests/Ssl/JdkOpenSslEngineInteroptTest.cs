@@ -48,6 +48,38 @@ public class JdkOpenSslEngineInteroptTest
             TestContext.Current.CancellationToken);
     }
 
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
+    public Task TestSessionAfterHandshakeKeyManagerFactoryMutualAuth(SSLEngineTestParam param)
+    {
+        return OpenSslJdkSslEngineInteroptTest.RunTest(SslProvider.JDK, SslProvider.OPENSSL,
+            fixture => fixture.TestSessionAfterHandshakeKeyManagerFactoryMutualAuth(param), TestContext.Current.CancellationToken);
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
+    public Task TestSessionAfterHandshakeKeyManagerFactory(SSLEngineTestParam param)
+    {
+        return OpenSslJdkSslEngineInteroptTest.RunTest(SslProvider.JDK, SslProvider.OPENSSL,
+            fixture => fixture.TestSessionAfterHandshakeKeyManagerFactory(param), TestContext.Current.CancellationToken);
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
+    public Task TestSessionLocalWhenNonMutualWithKeyManager(SSLEngineTestParam param)
+    {
+        return OpenSslJdkSslEngineInteroptTest.RunTest(SslProvider.JDK, SslProvider.OPENSSL,
+            fixture => fixture.TestSessionLocalWhenNonMutualWithKeyManager(param), TestContext.Current.CancellationToken);
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
+    public Task TestSessionLocalWhenNonMutualWithoutKeyManager(SSLEngineTestParam param)
+    {
+        return OpenSslJdkSslEngineInteroptTest.RunTest(SslProvider.JDK, SslProvider.OPENSSL,
+            fixture => fixture.TestSessionLocalWhenNonMutualWithoutKeyManager(param), TestContext.Current.CancellationToken);
+    }
+
     public static TheoryData<SSLEngineTestParam> NewTestParams()
     {
         return OpenSslJdkSslEngineInteroptTest.NewTestParams();

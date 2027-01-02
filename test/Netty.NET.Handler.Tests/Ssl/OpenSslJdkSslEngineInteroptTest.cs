@@ -85,6 +85,30 @@ public class OpenSslJdkSslEngineInteroptTest
             fixture => fixture.TestRSASSAPSS(param), TestContext.Current.CancellationToken);
     }
 
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
+    public Task TestSessionAfterHandshakeKeyManagerFactoryMutualAuth(SSLEngineTestParam param)
+    {
+        return RunTest(SslProvider.OPENSSL, SslProvider.JDK,
+            fixture => fixture.TestSessionAfterHandshakeKeyManagerFactoryMutualAuth(param), TestContext.Current.CancellationToken);
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
+    public Task TestSessionLocalWhenNonMutualWithKeyManager(SSLEngineTestParam param)
+    {
+        return RunTest(SslProvider.OPENSSL, SslProvider.JDK,
+            fixture => fixture.TestSessionLocalWhenNonMutualWithKeyManager(param), TestContext.Current.CancellationToken);
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewTestParams))]
+    public Task TestSessionLocalWhenNonMutualWithoutKeyManager(SSLEngineTestParam param)
+    {
+        return RunTest(SslProvider.OPENSSL, SslProvider.JDK,
+            fixture => fixture.TestSessionLocalWhenNonMutualWithoutKeyManager(param), TestContext.Current.CancellationToken);
+    }
+
     internal static async Task VerifyHostname(SSLEngineTestParam param, SslProvider client, SslProvider server, bool useSni,
         CancellationToken cancellationToken)
     {
