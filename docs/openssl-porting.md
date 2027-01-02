@@ -631,3 +631,12 @@ env io.netty.handler.ssl.openssl.backend=boringssl \
     The two-argument inventory hit at Java line 733 points to the first
     public test. The actual helper is CheckSpaceForAlert because xUnit1024
     forbids overloading the test name.
+53. OpenSslEngineTest.java:632 TestSrcsLenOverFlowCorrectlyHandled now
+    runs on both native providers (extra provider parameter as in 50).
+    Repeat a 1 KiB ReadOnlyMemory view 4,194,304 times in a rented array.
+    Check every view still covers the same range, BUFFER_OVERFLOW and zero
+    bytes consumed or produced with MaxEncryptedPacketLength minus one.
+    Wrap preflights one record only in JDK compatibility mode or when
+    entering the call before handshake completion. Java continues at the
+    record limit solely to reject null buffers. CLR views are value types,
+    so the scan can stop there. Cap additions before they overflow.

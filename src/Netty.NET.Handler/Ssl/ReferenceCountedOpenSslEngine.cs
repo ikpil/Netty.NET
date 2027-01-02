@@ -797,15 +797,27 @@ internal class ReferenceCountedOpenSslEngine : AbstractReferenceCounted, IApplic
                     }
                 }
 
-                int length = Math.Min(src.Length, MaxPlaintextLength);
-                foreach (var part in remaining)
+                // Before handshake completion the caller must be able to observe completion
+                // before we produce additional records, even outside JDK compatibility mode.
+                if (JdkCompatibilityMode || handshaking)
                 {
-                    length += Math.Min(part.Length, MaxPlaintextLength - length);
-                }
+                    int srcsLen = Math.Min(src.Length, MaxPlaintextLength);
+                    foreach (var part in remaining)
+                    {
+                        if (srcsLen == MaxPlaintextLength)
+                        {
+                            // ReadOnlyMemory is a value type, so no remaining null checks are needed.
+                            break;
+                        }
 
-                if ((JdkCompatibilityMode || handshaking) && dst.Length - _maxWrapOverhead < length)
-                {
-                    return NewResult(BUFFER_OVERFLOW, GetHandshakeStatus(), 0, 0);
+                        // Cap each addition before it can overflow.
+                        srcsLen += Math.Min(part.Length, MaxPlaintextLength - srcsLen);
+                    }
+
+                    if (dst.Length - _maxWrapOverhead < srcsLen)
+                    {
+                        return NewResult(BUFFER_OVERFLOW, GetHandshakeStatus(), 0, 0);
+                    }
                 }
 
                 int pending = SSL.BioFlushByteBuffer(_networkBio);

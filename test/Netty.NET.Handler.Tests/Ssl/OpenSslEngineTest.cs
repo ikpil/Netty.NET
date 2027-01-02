@@ -15,6 +15,7 @@
  */
 
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -1184,6 +1185,40 @@ public abstract class OpenSslEngineTest : IClassFixture<OpenSslEngineTest.Creden
             }
             finally
             {
+                src.Release();
+                dst.Release();
+            }
+        });
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewProviderTestParams))]
+    public async Task TestSrcsLenOverFlowCorrectlyHandled(SSLEngineTestParam param, bool referenceCounted)
+    {
+        await WithClientEngine(param, referenceCounted, TestContext.Current.CancellationToken, client =>
+        {
+            var src = AllocateBuffer(param.Type(), 1024).WriteZero(1024);
+            var dst = AllocateBuffer(param.Type(), client.MaxEncryptedPacketLength() - 1);
+            const long maxLen = (long)int.MaxValue * 2;
+            int count = (int)((maxLen + src.Capacity() - 1) / src.Capacity());
+            var srcs = ArrayPool<ReadOnlyMemory<byte>>.Shared.Rent(count);
+            try
+            {
+                // Each copy is a separate view of the same bytes, like ByteBuffer.duplicate().
+                ReadOnlyMemory<byte> view = src.ReadableMemory;
+                Array.Fill(srcs, view, 0, count);
+                var result = client.Wrap(srcs, 0, count, dst.AsMemory(0, dst.Capacity()));
+                Assert.Equal(Status.BUFFER_OVERFLOW, result.GetStatus());
+
+                // Memory has no mutable position. Verify every view retains its original range.
+                Assert.Equal(-1, srcs.AsSpan(0, count).IndexOfAnyExcept(view));
+                Assert.Equal(0, dst.WriterIndex());
+                Assert.Equal(0, result.BytesConsumed());
+                Assert.Equal(0, result.BytesProduced());
+            }
+            finally
+            {
+                ArrayPool<ReadOnlyMemory<byte>>.Shared.Return(srcs, clearArray: true);
                 src.Release();
                 dst.Release();
             }
