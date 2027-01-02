@@ -1175,6 +1175,24 @@ public abstract class OpenSslEngineTest : IClassFixture<OpenSslEngineTest.Creden
         }
     }
 
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewProviderTestParams))]
+    public Task TestUsingX509TrustManagerVerifiesSNIHostname(SSLEngineTestParam param, bool referenceCounted)
+    {
+        var provider = referenceCounted ? SslProvider.OPENSSL_REFCNT : SslProvider.OPENSSL;
+        return OpenSslJdkSslEngineInteroptTest.VerifyHostname(param, provider, provider, true,
+            TestContext.Current.CancellationToken);
+    }
+
+    [Theory(Timeout = 30000)]
+    [MemberData(nameof(NewProviderTestParams))]
+    public Task TestUsingX509TrustManagerVerifiesHostname(SSLEngineTestParam param, bool referenceCounted)
+    {
+        var provider = referenceCounted ? SslProvider.OPENSSL_REFCNT : SslProvider.OPENSSL;
+        return OpenSslJdkSslEngineInteroptTest.VerifyHostname(param, provider, provider, false,
+            TestContext.Current.CancellationToken);
+    }
+
     [Theory]
     [MemberData(nameof(NewProviderTestParams))]
     public void TestSNIMatchersDoesNotThrow(SSLEngineTestParam param, bool referenceCounted)

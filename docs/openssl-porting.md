@@ -43,32 +43,33 @@ Netty.NET at `98bed52a8f5fb7977aa0b618e0d41002605eeb31`. From
 Java filename contains `OpenSsl`. Of 167 declarations, 63 had a same-name
 public C# method in the matching file under `test/Netty.NET.Handler.Tests/Ssl`
 (case insensitive, void, Task or ValueTask). Those 63 are outside this review.
-Of the other 104, 81 have a name match in a different file. Check the actual
+At that revision, 81 of the other 104 had a name match in a different file. Check the actual
 client and server providers, inputs, callbacks, resource lifetime and assertions
 before marking a row complete. Each row counts once before parameter expansion.
 
 | Java test group | 포팅 완료 | 테스트 누락 | 구현 수정 필요 | .NET 환경 차이로 인한 불가피한 제외 | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| OpenSslEngineTest | 0 | 24 | 10 | 1 | 35 |
+| OpenSslEngineTest | 11 | 23 | 0 | 1 | 35 |
 | JDK client, OpenSSL server | 0 | 16 | 0 | 5 | 21 |
-| OpenSSL client, JDK server | 0 | 10 | 1 | 5 | 16 |
+| OpenSSL client, JDK server | 2 | 9 | 0 | 5 | 16 |
 | Conscrypt interop, both directions | 0 | 0 | 0 | 29 | 29 |
 | OpenSslCertificateExceptionTest | 0 | 2 | 0 | 0 | 2 |
 | OpenSslRenegotiateTest | 0 | 1 | 0 | 0 | 1 |
-| Total | 0 | 53 | 11 | 40 | 104 |
+| Total | 13 | 51 | 0 | 40 | 104 |
 
-Filter by `disposition` to plan work. The **42** rows marked 테스트 대조
-need equivalent tests, including cases with partial coverage. The **11**
-marked 구현 우선 have source-level differences in five areas. These findings
-come from static inspection and do not establish runtime failures.
+Filter by `disposition` to plan work. The **40** rows marked 테스트 대조
+need equivalent tests, including cases with partial coverage. The **13**
+verified declarations cover the original 11 implementation gaps below and
+two negative controls. The OpenSSL client rejects the mismatched IP with
+either an OpenSSL or an SslStream server when no matching SNI is supplied.
 
 | Implementation area | Rows | Source evidence |
 | --- | ---: | --- |
-| NPN | 1 | ReferenceCountedOpenSslContext rejects NPN. See setNpnProtos0 in the [binding map](openssl-bindings.tsv). |
+| NPN | 1 | The client selects from the server list over TLS 1.2. Combined mode prefers ALPN. See setNpnProtos0 in the [binding map](openssl-bindings.tsv). |
 | Temporary DH configuration | 4 | All four wrap tests set TMP_DH_KEYLENGTH. Netty calls SSLContext.setTmpDHLength. Preserve protocol and cipher availability checks. |
-| Server SNI matching | 3 | Netty installs setSniHostnameMatcher and checks requested names via checkSniHostnameMatch. |
-| TLS 1.2 session API | 1 | SSL.getMasterKey has no mapped binding. |
-| HTTPS with explicit SNI | 2 | OpenSslX509TrustManager only considers SNI for an empty PeerHost. Both tests supply an IP and a separate DNS name. |
+| Server SNI matching | 3 | SSLContext.SetSniHostnameMatcher registers the callback. The engine checks encoded names with CheckSniHostnameMatch. |
+| TLS 1.2 session API | 1 | SSL.getMasterKey uses the borrowed session. The record test requires the original CBC suite. |
+| HTTPS with explicit SNI | 2 | OpenSslX509TrustManager checks the requested DNS name when the peer is an IP address. Both provider pairs use the same SSLEngineTest assertions. |
 
 Keep the 18 upstream disabled declarations on hold (11 missing tests and
 7 Conscrypt cases). Four more Conscrypt declarations skip their assertions.
@@ -78,6 +79,7 @@ JSSE handshake sessions, signature lists or session cache controls unavailable
 through SslStream, and one Java AlgorithmConstraints setter case.
 Revisit these decisions if provider capabilities change.
 
+Line numbers and same-name candidates refer to the baseline revision.
 Java locations refer to `handler/src/test/java/io/netty/handler/ssl`.
 C# locations refer to the SSL test directory above and
 `src/Netty.NET.Handler/Ssl`, including Tcnative subdirectories.

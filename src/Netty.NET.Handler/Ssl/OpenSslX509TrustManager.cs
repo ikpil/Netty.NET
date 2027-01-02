@@ -77,7 +77,13 @@ internal sealed class OpenSslX509TrustManager : IX509ExtendedTrustManager
             // A shared context can create engines for different peers.
             string algorithm = engine?.EndpointIdentificationAlgorithm;
             bool verifyHost = algorithm == null ? _targetHost != null : algorithm.Length != 0;
+            // The requested DNS name can differ from the transport peer (for example, an IP address).
             string host = engine?.Session.PeerHost;
+            if (verifyHost && engine?.ExtendedSession?.GetRequestedServerNames() is { Count: > 0 } names)
+            {
+                host = names[0].AsciiName ?? host;
+            }
+
             if (string.IsNullOrEmpty(host))
             {
                 host = engine == null ? _targetHost : SSL.GetSniHostname(engine) ?? _targetHost;

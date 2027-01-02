@@ -987,7 +987,7 @@ public abstract class SSLEngineTest : IAsyncLifetime
         return VerifyHostnameWithTrustManager(param, true, TestContext.Current.CancellationToken);
     }
 
-    private async Task VerifyHostnameWithTrustManager(SSLEngineTestParam param, bool useSni,
+    internal async Task VerifyHostnameWithTrustManager(SSLEngineTestParam param, bool useSni,
         CancellationToken cancellationToken)
     {
         const string fqdn = "something.netty.io";
